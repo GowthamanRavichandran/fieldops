@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:fieldops_flutter/app.dart';
-import 'package:fieldops_flutter/auth/auth_repository.dart';
-import 'package:fieldops_flutter/data/app_database.dart';
-import 'package:fieldops_flutter/data/job_repository.dart';
+import 'package:fieldops/app.dart';
+import 'package:fieldops/auth/auth_repository.dart';
+import 'package:fieldops/data/app_database.dart';
+import 'package:fieldops/data/job_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/native.dart';
 

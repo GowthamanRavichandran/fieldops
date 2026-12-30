@@ -1,6 +1,6 @@
-import 'package:fieldops_flutter/bloc/job_bloc.dart';
-import 'package:fieldops_flutter/data/job_repository.dart';
-import 'package:fieldops_flutter/models/job.dart';
+import 'package:fieldops/bloc/job_bloc.dart';
+import 'package:fieldops/data/job_repository.dart';
+import 'package:fieldops/models/job.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

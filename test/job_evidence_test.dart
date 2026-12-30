@@ -2,11 +2,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
-import 'package:fieldops_flutter/data/app_database.dart';
-import 'package:fieldops_flutter/data/evidence_photo_validator.dart';
-import 'package:fieldops_flutter/data/job_evidence.dart';
-import 'package:fieldops_flutter/data/job_repository.dart';
-import 'package:fieldops_flutter/models/job.dart';
+import 'package:fieldops/data/app_database.dart';
+import 'package:fieldops/data/evidence_photo_validator.dart';
+import 'package:fieldops/data/job_evidence.dart';
+import 'package:fieldops/data/job_repository.dart';
+import 'package:fieldops/models/job.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

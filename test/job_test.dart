@@ -1,4 +1,4 @@
-import 'package:fieldops_flutter/models/job.dart';
+import 'package:fieldops/models/job.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

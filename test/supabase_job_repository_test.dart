@@ -1,10 +1,10 @@
 import 'package:drift/native.dart';
-import 'package:fieldops_flutter/data/app_database.dart';
-import 'package:fieldops_flutter/data/job_repository.dart';
-import 'package:fieldops_flutter/data/job_evidence.dart';
-import 'package:fieldops_flutter/data/job_sync_api.dart';
-import 'package:fieldops_flutter/data/supabase_job_repository.dart';
-import 'package:fieldops_flutter/models/job.dart';
+import 'package:fieldops/data/app_database.dart';
+import 'package:fieldops/data/job_repository.dart';
+import 'package:fieldops/data/job_evidence.dart';
+import 'package:fieldops/data/job_sync_api.dart';
+import 'package:fieldops/data/supabase_job_repository.dart';
+import 'package:fieldops/models/job.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 

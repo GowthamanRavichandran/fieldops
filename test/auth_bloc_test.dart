@@ -1,5 +1,5 @@
-import 'package:fieldops_flutter/auth/auth_bloc.dart';
-import 'package:fieldops_flutter/auth/auth_repository.dart';
+import 'package:fieldops/auth/auth_bloc.dart';
+import 'package:fieldops/auth/auth_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

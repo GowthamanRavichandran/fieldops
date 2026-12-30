@@ -52,6 +52,7 @@ class Job {
     this.durationMinutes = 60,
     this.customerNote,
     this.hasPendingChanges = false,
+    this.remoteRevision = 1,
   });
 
   final String id;
@@ -65,6 +66,7 @@ class Job {
   final int durationMinutes;
   final String? customerNote;
   final bool hasPendingChanges;
+  final int remoteRevision;
 
   bool get canComplete => checklist
       .where((item) => item.isRequired)
@@ -102,6 +104,7 @@ class Job {
     JobStatus? status,
     List<ChecklistItem>? checklist,
     bool? hasPendingChanges,
+    int? remoteRevision,
   }) {
     return Job(
       id: id,
@@ -115,6 +118,7 @@ class Job {
       durationMinutes: durationMinutes,
       customerNote: customerNote,
       hasPendingChanges: hasPendingChanges ?? this.hasPendingChanges,
+      remoteRevision: remoteRevision ?? this.remoteRevision,
     );
   }
 
@@ -130,6 +134,7 @@ class Job {
     'durationMinutes': durationMinutes,
     'customerNote': customerNote,
     'hasPendingChanges': hasPendingChanges,
+    'remoteRevision': remoteRevision,
   };
 
   factory Job.fromJson(Map<String, dynamic> json) {
@@ -147,6 +152,7 @@ class Job {
       durationMinutes: json['durationMinutes'] as int? ?? 60,
       customerNote: json['customerNote'] as String?,
       hasPendingChanges: json['hasPendingChanges'] as bool? ?? false,
+      remoteRevision: json['remoteRevision'] as int? ?? 1,
     );
   }
 }

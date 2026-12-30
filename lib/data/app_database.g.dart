@@ -128,6 +128,30 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, JobRecord> {
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _ownerUserIdMeta = const VerificationMeta(
+    'ownerUserId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerUserId = GeneratedColumn<String>(
+    'owner_user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('demo'),
+  );
+  static const VerificationMeta _remoteRevisionMeta = const VerificationMeta(
+    'remoteRevision',
+  );
+  @override
+  late final GeneratedColumn<int> remoteRevision = GeneratedColumn<int>(
+    'remote_revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -141,6 +165,8 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, JobRecord> {
     customerNote,
     hasPendingChanges,
     localUpdatedAt,
+    ownerUserId,
+    remoteRevision,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -254,6 +280,24 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, JobRecord> {
         ),
       );
     }
+    if (data.containsKey('owner_user_id')) {
+      context.handle(
+        _ownerUserIdMeta,
+        ownerUserId.isAcceptableOrUnknown(
+          data['owner_user_id']!,
+          _ownerUserIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('remote_revision')) {
+      context.handle(
+        _remoteRevisionMeta,
+        remoteRevision.isAcceptableOrUnknown(
+          data['remote_revision']!,
+          _remoteRevisionMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -307,6 +351,14 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, JobRecord> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}local_updated_at'],
       ),
+      ownerUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_user_id'],
+      )!,
+      remoteRevision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remote_revision'],
+      )!,
     );
   }
 
@@ -328,6 +380,8 @@ class JobRecord extends DataClass implements Insertable<JobRecord> {
   final String? customerNote;
   final bool hasPendingChanges;
   final DateTime? localUpdatedAt;
+  final String ownerUserId;
+  final int remoteRevision;
   const JobRecord({
     required this.id,
     required this.code,
@@ -340,6 +394,8 @@ class JobRecord extends DataClass implements Insertable<JobRecord> {
     this.customerNote,
     required this.hasPendingChanges,
     this.localUpdatedAt,
+    required this.ownerUserId,
+    required this.remoteRevision,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -359,6 +415,8 @@ class JobRecord extends DataClass implements Insertable<JobRecord> {
     if (!nullToAbsent || localUpdatedAt != null) {
       map['local_updated_at'] = Variable<DateTime>(localUpdatedAt);
     }
+    map['owner_user_id'] = Variable<String>(ownerUserId);
+    map['remote_revision'] = Variable<int>(remoteRevision);
     return map;
   }
 
@@ -379,6 +437,8 @@ class JobRecord extends DataClass implements Insertable<JobRecord> {
       localUpdatedAt: localUpdatedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(localUpdatedAt),
+      ownerUserId: Value(ownerUserId),
+      remoteRevision: Value(remoteRevision),
     );
   }
 
@@ -399,6 +459,8 @@ class JobRecord extends DataClass implements Insertable<JobRecord> {
       customerNote: serializer.fromJson<String?>(json['customerNote']),
       hasPendingChanges: serializer.fromJson<bool>(json['hasPendingChanges']),
       localUpdatedAt: serializer.fromJson<DateTime?>(json['localUpdatedAt']),
+      ownerUserId: serializer.fromJson<String>(json['ownerUserId']),
+      remoteRevision: serializer.fromJson<int>(json['remoteRevision']),
     );
   }
   @override
@@ -416,6 +478,8 @@ class JobRecord extends DataClass implements Insertable<JobRecord> {
       'customerNote': serializer.toJson<String?>(customerNote),
       'hasPendingChanges': serializer.toJson<bool>(hasPendingChanges),
       'localUpdatedAt': serializer.toJson<DateTime?>(localUpdatedAt),
+      'ownerUserId': serializer.toJson<String>(ownerUserId),
+      'remoteRevision': serializer.toJson<int>(remoteRevision),
     };
   }
 
@@ -431,6 +495,8 @@ class JobRecord extends DataClass implements Insertable<JobRecord> {
     Value<String?> customerNote = const Value.absent(),
     bool? hasPendingChanges,
     Value<DateTime?> localUpdatedAt = const Value.absent(),
+    String? ownerUserId,
+    int? remoteRevision,
   }) => JobRecord(
     id: id ?? this.id,
     code: code ?? this.code,
@@ -445,6 +511,8 @@ class JobRecord extends DataClass implements Insertable<JobRecord> {
     localUpdatedAt: localUpdatedAt.present
         ? localUpdatedAt.value
         : this.localUpdatedAt,
+    ownerUserId: ownerUserId ?? this.ownerUserId,
+    remoteRevision: remoteRevision ?? this.remoteRevision,
   );
   JobRecord copyWithCompanion(JobsCompanion data) {
     return JobRecord(
@@ -473,6 +541,12 @@ class JobRecord extends DataClass implements Insertable<JobRecord> {
       localUpdatedAt: data.localUpdatedAt.present
           ? data.localUpdatedAt.value
           : this.localUpdatedAt,
+      ownerUserId: data.ownerUserId.present
+          ? data.ownerUserId.value
+          : this.ownerUserId,
+      remoteRevision: data.remoteRevision.present
+          ? data.remoteRevision.value
+          : this.remoteRevision,
     );
   }
 
@@ -489,7 +563,9 @@ class JobRecord extends DataClass implements Insertable<JobRecord> {
           ..write('status: $status, ')
           ..write('customerNote: $customerNote, ')
           ..write('hasPendingChanges: $hasPendingChanges, ')
-          ..write('localUpdatedAt: $localUpdatedAt')
+          ..write('localUpdatedAt: $localUpdatedAt, ')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('remoteRevision: $remoteRevision')
           ..write(')'))
         .toString();
   }
@@ -507,6 +583,8 @@ class JobRecord extends DataClass implements Insertable<JobRecord> {
     customerNote,
     hasPendingChanges,
     localUpdatedAt,
+    ownerUserId,
+    remoteRevision,
   );
   @override
   bool operator ==(Object other) =>
@@ -522,7 +600,9 @@ class JobRecord extends DataClass implements Insertable<JobRecord> {
           other.status == this.status &&
           other.customerNote == this.customerNote &&
           other.hasPendingChanges == this.hasPendingChanges &&
-          other.localUpdatedAt == this.localUpdatedAt);
+          other.localUpdatedAt == this.localUpdatedAt &&
+          other.ownerUserId == this.ownerUserId &&
+          other.remoteRevision == this.remoteRevision);
 }
 
 class JobsCompanion extends UpdateCompanion<JobRecord> {
@@ -537,6 +617,8 @@ class JobsCompanion extends UpdateCompanion<JobRecord> {
   final Value<String?> customerNote;
   final Value<bool> hasPendingChanges;
   final Value<DateTime?> localUpdatedAt;
+  final Value<String> ownerUserId;
+  final Value<int> remoteRevision;
   final Value<int> rowid;
   const JobsCompanion({
     this.id = const Value.absent(),
@@ -550,6 +632,8 @@ class JobsCompanion extends UpdateCompanion<JobRecord> {
     this.customerNote = const Value.absent(),
     this.hasPendingChanges = const Value.absent(),
     this.localUpdatedAt = const Value.absent(),
+    this.ownerUserId = const Value.absent(),
+    this.remoteRevision = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   JobsCompanion.insert({
@@ -564,6 +648,8 @@ class JobsCompanion extends UpdateCompanion<JobRecord> {
     this.customerNote = const Value.absent(),
     this.hasPendingChanges = const Value.absent(),
     this.localUpdatedAt = const Value.absent(),
+    this.ownerUserId = const Value.absent(),
+    this.remoteRevision = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        code = Value(code),
@@ -585,6 +671,8 @@ class JobsCompanion extends UpdateCompanion<JobRecord> {
     Expression<String>? customerNote,
     Expression<bool>? hasPendingChanges,
     Expression<DateTime>? localUpdatedAt,
+    Expression<String>? ownerUserId,
+    Expression<int>? remoteRevision,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -599,6 +687,8 @@ class JobsCompanion extends UpdateCompanion<JobRecord> {
       if (customerNote != null) 'customer_note': customerNote,
       if (hasPendingChanges != null) 'has_pending_changes': hasPendingChanges,
       if (localUpdatedAt != null) 'local_updated_at': localUpdatedAt,
+      if (ownerUserId != null) 'owner_user_id': ownerUserId,
+      if (remoteRevision != null) 'remote_revision': remoteRevision,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -615,6 +705,8 @@ class JobsCompanion extends UpdateCompanion<JobRecord> {
     Value<String?>? customerNote,
     Value<bool>? hasPendingChanges,
     Value<DateTime?>? localUpdatedAt,
+    Value<String>? ownerUserId,
+    Value<int>? remoteRevision,
     Value<int>? rowid,
   }) {
     return JobsCompanion(
@@ -629,6 +721,8 @@ class JobsCompanion extends UpdateCompanion<JobRecord> {
       customerNote: customerNote ?? this.customerNote,
       hasPendingChanges: hasPendingChanges ?? this.hasPendingChanges,
       localUpdatedAt: localUpdatedAt ?? this.localUpdatedAt,
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      remoteRevision: remoteRevision ?? this.remoteRevision,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -669,6 +763,12 @@ class JobsCompanion extends UpdateCompanion<JobRecord> {
     if (localUpdatedAt.present) {
       map['local_updated_at'] = Variable<DateTime>(localUpdatedAt.value);
     }
+    if (ownerUserId.present) {
+      map['owner_user_id'] = Variable<String>(ownerUserId.value);
+    }
+    if (remoteRevision.present) {
+      map['remote_revision'] = Variable<int>(remoteRevision.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -689,6 +789,8 @@ class JobsCompanion extends UpdateCompanion<JobRecord> {
           ..write('customerNote: $customerNote, ')
           ..write('hasPendingChanges: $hasPendingChanges, ')
           ..write('localUpdatedAt: $localUpdatedAt, ')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('remoteRevision: $remoteRevision, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1111,16 +1213,590 @@ class ChecklistItemsCompanion extends UpdateCompanion<ChecklistRecord> {
   }
 }
 
+class $SyncOperationsTable extends SyncOperations
+    with TableInfo<$SyncOperationsTable, SyncOperationRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncOperationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ownerUserIdMeta = const VerificationMeta(
+    'ownerUserId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerUserId = GeneratedColumn<String>(
+    'owner_user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jobIdMeta = const VerificationMeta('jobId');
+  @override
+  late final GeneratedColumn<String> jobId = GeneratedColumn<String>(
+    'job_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _baseRevisionMeta = const VerificationMeta(
+    'baseRevision',
+  );
+  @override
+  late final GeneratedColumn<int> baseRevision = GeneratedColumn<int>(
+    'base_revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _attemptsMeta = const VerificationMeta(
+    'attempts',
+  );
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pending'),
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ownerUserId,
+    jobId,
+    payload,
+    baseRevision,
+    createdAt,
+    attempts,
+    state,
+    lastError,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_operations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncOperationRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('owner_user_id')) {
+      context.handle(
+        _ownerUserIdMeta,
+        ownerUserId.isAcceptableOrUnknown(
+          data['owner_user_id']!,
+          _ownerUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerUserIdMeta);
+    }
+    if (data.containsKey('job_id')) {
+      context.handle(
+        _jobIdMeta,
+        jobId.isAcceptableOrUnknown(data['job_id']!, _jobIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jobIdMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('base_revision')) {
+      context.handle(
+        _baseRevisionMeta,
+        baseRevision.isAcceptableOrUnknown(
+          data['base_revision']!,
+          _baseRevisionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_baseRevisionMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(
+        _attemptsMeta,
+        attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
+      );
+    }
+    if (data.containsKey('state')) {
+      context.handle(
+        _stateMeta,
+        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncOperationRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncOperationRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      ownerUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_user_id'],
+      )!,
+      jobId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}job_id'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+      baseRevision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}base_revision'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      attempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempts'],
+      )!,
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state'],
+      )!,
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+    );
+  }
+
+  @override
+  $SyncOperationsTable createAlias(String alias) {
+    return $SyncOperationsTable(attachedDatabase, alias);
+  }
+}
+
+class SyncOperationRecord extends DataClass
+    implements Insertable<SyncOperationRecord> {
+  final String id;
+  final String ownerUserId;
+  final String jobId;
+  final String payload;
+  final int baseRevision;
+  final DateTime createdAt;
+  final int attempts;
+  final String state;
+  final String? lastError;
+  const SyncOperationRecord({
+    required this.id,
+    required this.ownerUserId,
+    required this.jobId,
+    required this.payload,
+    required this.baseRevision,
+    required this.createdAt,
+    required this.attempts,
+    required this.state,
+    this.lastError,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['owner_user_id'] = Variable<String>(ownerUserId);
+    map['job_id'] = Variable<String>(jobId);
+    map['payload'] = Variable<String>(payload);
+    map['base_revision'] = Variable<int>(baseRevision);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['attempts'] = Variable<int>(attempts);
+    map['state'] = Variable<String>(state);
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    return map;
+  }
+
+  SyncOperationsCompanion toCompanion(bool nullToAbsent) {
+    return SyncOperationsCompanion(
+      id: Value(id),
+      ownerUserId: Value(ownerUserId),
+      jobId: Value(jobId),
+      payload: Value(payload),
+      baseRevision: Value(baseRevision),
+      createdAt: Value(createdAt),
+      attempts: Value(attempts),
+      state: Value(state),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+    );
+  }
+
+  factory SyncOperationRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncOperationRecord(
+      id: serializer.fromJson<String>(json['id']),
+      ownerUserId: serializer.fromJson<String>(json['ownerUserId']),
+      jobId: serializer.fromJson<String>(json['jobId']),
+      payload: serializer.fromJson<String>(json['payload']),
+      baseRevision: serializer.fromJson<int>(json['baseRevision']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      state: serializer.fromJson<String>(json['state']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'ownerUserId': serializer.toJson<String>(ownerUserId),
+      'jobId': serializer.toJson<String>(jobId),
+      'payload': serializer.toJson<String>(payload),
+      'baseRevision': serializer.toJson<int>(baseRevision),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'attempts': serializer.toJson<int>(attempts),
+      'state': serializer.toJson<String>(state),
+      'lastError': serializer.toJson<String?>(lastError),
+    };
+  }
+
+  SyncOperationRecord copyWith({
+    String? id,
+    String? ownerUserId,
+    String? jobId,
+    String? payload,
+    int? baseRevision,
+    DateTime? createdAt,
+    int? attempts,
+    String? state,
+    Value<String?> lastError = const Value.absent(),
+  }) => SyncOperationRecord(
+    id: id ?? this.id,
+    ownerUserId: ownerUserId ?? this.ownerUserId,
+    jobId: jobId ?? this.jobId,
+    payload: payload ?? this.payload,
+    baseRevision: baseRevision ?? this.baseRevision,
+    createdAt: createdAt ?? this.createdAt,
+    attempts: attempts ?? this.attempts,
+    state: state ?? this.state,
+    lastError: lastError.present ? lastError.value : this.lastError,
+  );
+  SyncOperationRecord copyWithCompanion(SyncOperationsCompanion data) {
+    return SyncOperationRecord(
+      id: data.id.present ? data.id.value : this.id,
+      ownerUserId: data.ownerUserId.present
+          ? data.ownerUserId.value
+          : this.ownerUserId,
+      jobId: data.jobId.present ? data.jobId.value : this.jobId,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      baseRevision: data.baseRevision.present
+          ? data.baseRevision.value
+          : this.baseRevision,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      state: data.state.present ? data.state.value : this.state,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncOperationRecord(')
+          ..write('id: $id, ')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('jobId: $jobId, ')
+          ..write('payload: $payload, ')
+          ..write('baseRevision: $baseRevision, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('attempts: $attempts, ')
+          ..write('state: $state, ')
+          ..write('lastError: $lastError')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    ownerUserId,
+    jobId,
+    payload,
+    baseRevision,
+    createdAt,
+    attempts,
+    state,
+    lastError,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncOperationRecord &&
+          other.id == this.id &&
+          other.ownerUserId == this.ownerUserId &&
+          other.jobId == this.jobId &&
+          other.payload == this.payload &&
+          other.baseRevision == this.baseRevision &&
+          other.createdAt == this.createdAt &&
+          other.attempts == this.attempts &&
+          other.state == this.state &&
+          other.lastError == this.lastError);
+}
+
+class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRecord> {
+  final Value<String> id;
+  final Value<String> ownerUserId;
+  final Value<String> jobId;
+  final Value<String> payload;
+  final Value<int> baseRevision;
+  final Value<DateTime> createdAt;
+  final Value<int> attempts;
+  final Value<String> state;
+  final Value<String?> lastError;
+  final Value<int> rowid;
+  const SyncOperationsCompanion({
+    this.id = const Value.absent(),
+    this.ownerUserId = const Value.absent(),
+    this.jobId = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.baseRevision = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.state = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncOperationsCompanion.insert({
+    required String id,
+    required String ownerUserId,
+    required String jobId,
+    required String payload,
+    required int baseRevision,
+    required DateTime createdAt,
+    this.attempts = const Value.absent(),
+    this.state = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       ownerUserId = Value(ownerUserId),
+       jobId = Value(jobId),
+       payload = Value(payload),
+       baseRevision = Value(baseRevision),
+       createdAt = Value(createdAt);
+  static Insertable<SyncOperationRecord> custom({
+    Expression<String>? id,
+    Expression<String>? ownerUserId,
+    Expression<String>? jobId,
+    Expression<String>? payload,
+    Expression<int>? baseRevision,
+    Expression<DateTime>? createdAt,
+    Expression<int>? attempts,
+    Expression<String>? state,
+    Expression<String>? lastError,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ownerUserId != null) 'owner_user_id': ownerUserId,
+      if (jobId != null) 'job_id': jobId,
+      if (payload != null) 'payload': payload,
+      if (baseRevision != null) 'base_revision': baseRevision,
+      if (createdAt != null) 'created_at': createdAt,
+      if (attempts != null) 'attempts': attempts,
+      if (state != null) 'state': state,
+      if (lastError != null) 'last_error': lastError,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncOperationsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? ownerUserId,
+    Value<String>? jobId,
+    Value<String>? payload,
+    Value<int>? baseRevision,
+    Value<DateTime>? createdAt,
+    Value<int>? attempts,
+    Value<String>? state,
+    Value<String?>? lastError,
+    Value<int>? rowid,
+  }) {
+    return SyncOperationsCompanion(
+      id: id ?? this.id,
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      jobId: jobId ?? this.jobId,
+      payload: payload ?? this.payload,
+      baseRevision: baseRevision ?? this.baseRevision,
+      createdAt: createdAt ?? this.createdAt,
+      attempts: attempts ?? this.attempts,
+      state: state ?? this.state,
+      lastError: lastError ?? this.lastError,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (ownerUserId.present) {
+      map['owner_user_id'] = Variable<String>(ownerUserId.value);
+    }
+    if (jobId.present) {
+      map['job_id'] = Variable<String>(jobId.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (baseRevision.present) {
+      map['base_revision'] = Variable<int>(baseRevision.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncOperationsCompanion(')
+          ..write('id: $id, ')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('jobId: $jobId, ')
+          ..write('payload: $payload, ')
+          ..write('baseRevision: $baseRevision, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('attempts: $attempts, ')
+          ..write('state: $state, ')
+          ..write('lastError: $lastError, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $JobsTable jobs = $JobsTable(this);
   late final $ChecklistItemsTable checklistItems = $ChecklistItemsTable(this);
+  late final $SyncOperationsTable syncOperations = $SyncOperationsTable(this);
+  late final Index syncOperationsOwnerJob = Index(
+    'sync_operations_owner_job',
+    'CREATE UNIQUE INDEX sync_operations_owner_job ON sync_operations (owner_user_id, job_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [jobs, checklistItems];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    jobs,
+    checklistItems,
+    syncOperations,
+    syncOperationsOwnerJob,
+  ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
     WritePropagation(
@@ -1146,6 +1822,8 @@ typedef $$JobsTableCreateCompanionBuilder =
       Value<String?> customerNote,
       Value<bool> hasPendingChanges,
       Value<DateTime?> localUpdatedAt,
+      Value<String> ownerUserId,
+      Value<int> remoteRevision,
       Value<int> rowid,
     });
 typedef $$JobsTableUpdateCompanionBuilder =
@@ -1161,6 +1839,8 @@ typedef $$JobsTableUpdateCompanionBuilder =
       Value<String?> customerNote,
       Value<bool> hasPendingChanges,
       Value<DateTime?> localUpdatedAt,
+      Value<String> ownerUserId,
+      Value<int> remoteRevision,
       Value<int> rowid,
     });
 
@@ -1247,6 +1927,16 @@ class $$JobsTableFilterComposer extends Composer<_$AppDatabase, $JobsTable> {
 
   ColumnFilters<DateTime> get localUpdatedAt => $composableBuilder(
     column: $table.localUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remoteRevision => $composableBuilder(
+    column: $table.remoteRevision,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1338,6 +2028,16 @@ class $$JobsTableOrderingComposer extends Composer<_$AppDatabase, $JobsTable> {
     column: $table.localUpdatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get remoteRevision => $composableBuilder(
+    column: $table.remoteRevision,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$JobsTableAnnotationComposer
@@ -1393,6 +2093,16 @@ class $$JobsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get localUpdatedAt => $composableBuilder(
     column: $table.localUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get remoteRevision => $composableBuilder(
+    column: $table.remoteRevision,
     builder: (column) => column,
   );
 
@@ -1461,6 +2171,8 @@ class $$JobsTableTableManager
                 Value<String?> customerNote = const Value.absent(),
                 Value<bool> hasPendingChanges = const Value.absent(),
                 Value<DateTime?> localUpdatedAt = const Value.absent(),
+                Value<String> ownerUserId = const Value.absent(),
+                Value<int> remoteRevision = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => JobsCompanion(
                 id: id,
@@ -1474,6 +2186,8 @@ class $$JobsTableTableManager
                 customerNote: customerNote,
                 hasPendingChanges: hasPendingChanges,
                 localUpdatedAt: localUpdatedAt,
+                ownerUserId: ownerUserId,
+                remoteRevision: remoteRevision,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1489,6 +2203,8 @@ class $$JobsTableTableManager
                 Value<String?> customerNote = const Value.absent(),
                 Value<bool> hasPendingChanges = const Value.absent(),
                 Value<DateTime?> localUpdatedAt = const Value.absent(),
+                Value<String> ownerUserId = const Value.absent(),
+                Value<int> remoteRevision = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => JobsCompanion.insert(
                 id: id,
@@ -1502,6 +2218,8 @@ class $$JobsTableTableManager
                 customerNote: customerNote,
                 hasPendingChanges: hasPendingChanges,
                 localUpdatedAt: localUpdatedAt,
+                ownerUserId: ownerUserId,
+                remoteRevision: remoteRevision,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -1910,6 +2628,305 @@ typedef $$ChecklistItemsTableProcessedTableManager =
       ChecklistRecord,
       PrefetchHooks Function({bool jobId})
     >;
+typedef $$SyncOperationsTableCreateCompanionBuilder =
+    SyncOperationsCompanion Function({
+      required String id,
+      required String ownerUserId,
+      required String jobId,
+      required String payload,
+      required int baseRevision,
+      required DateTime createdAt,
+      Value<int> attempts,
+      Value<String> state,
+      Value<String?> lastError,
+      Value<int> rowid,
+    });
+typedef $$SyncOperationsTableUpdateCompanionBuilder =
+    SyncOperationsCompanion Function({
+      Value<String> id,
+      Value<String> ownerUserId,
+      Value<String> jobId,
+      Value<String> payload,
+      Value<int> baseRevision,
+      Value<DateTime> createdAt,
+      Value<int> attempts,
+      Value<String> state,
+      Value<String?> lastError,
+      Value<int> rowid,
+    });
+
+class $$SyncOperationsTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncOperationsTable> {
+  $$SyncOperationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get jobId => $composableBuilder(
+    column: $table.jobId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get baseRevision => $composableBuilder(
+    column: $table.baseRevision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncOperationsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncOperationsTable> {
+  $$SyncOperationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get jobId => $composableBuilder(
+    column: $table.jobId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get baseRevision => $composableBuilder(
+    column: $table.baseRevision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncOperationsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncOperationsTable> {
+  $$SyncOperationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get jobId =>
+      $composableBuilder(column: $table.jobId, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<int> get baseRevision => $composableBuilder(
+    column: $table.baseRevision,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+}
+
+class $$SyncOperationsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncOperationsTable,
+          SyncOperationRecord,
+          $$SyncOperationsTableFilterComposer,
+          $$SyncOperationsTableOrderingComposer,
+          $$SyncOperationsTableAnnotationComposer,
+          $$SyncOperationsTableCreateCompanionBuilder,
+          $$SyncOperationsTableUpdateCompanionBuilder,
+          (
+            SyncOperationRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $SyncOperationsTable,
+              SyncOperationRecord
+            >,
+          ),
+          SyncOperationRecord,
+          PrefetchHooks Function()
+        > {
+  $$SyncOperationsTableTableManager(
+    _$AppDatabase db,
+    $SyncOperationsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncOperationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncOperationsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncOperationsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> ownerUserId = const Value.absent(),
+                Value<String> jobId = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<int> baseRevision = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<String> state = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncOperationsCompanion(
+                id: id,
+                ownerUserId: ownerUserId,
+                jobId: jobId,
+                payload: payload,
+                baseRevision: baseRevision,
+                createdAt: createdAt,
+                attempts: attempts,
+                state: state,
+                lastError: lastError,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String ownerUserId,
+                required String jobId,
+                required String payload,
+                required int baseRevision,
+                required DateTime createdAt,
+                Value<int> attempts = const Value.absent(),
+                Value<String> state = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncOperationsCompanion.insert(
+                id: id,
+                ownerUserId: ownerUserId,
+                jobId: jobId,
+                payload: payload,
+                baseRevision: baseRevision,
+                createdAt: createdAt,
+                attempts: attempts,
+                state: state,
+                lastError: lastError,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncOperationsTable, SyncOperationRecord>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SyncOperationsTable,
+                    SyncOperationRecord
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncOperationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncOperationsTable,
+      SyncOperationRecord,
+      $$SyncOperationsTableFilterComposer,
+      $$SyncOperationsTableOrderingComposer,
+      $$SyncOperationsTableAnnotationComposer,
+      $$SyncOperationsTableCreateCompanionBuilder,
+      $$SyncOperationsTableUpdateCompanionBuilder,
+      (
+        SyncOperationRecord,
+        BaseReferences<
+          _$AppDatabase,
+          $SyncOperationsTable,
+          SyncOperationRecord
+        >,
+      ),
+      SyncOperationRecord,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1917,4 +2934,6 @@ class $AppDatabaseManager {
   $$JobsTableTableManager get jobs => $$JobsTableTableManager(_db, _db.jobs);
   $$ChecklistItemsTableTableManager get checklistItems =>
       $$ChecklistItemsTableTableManager(_db, _db.checklistItems);
+  $$SyncOperationsTableTableManager get syncOperations =>
+      $$SyncOperationsTableTableManager(_db, _db.syncOperations);
 }

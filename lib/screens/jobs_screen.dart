@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bloc/job_bloc.dart';
+import '../data/job_repository.dart';
 import '../models/job.dart';
 import 'job_detail_screen.dart';
 
@@ -24,7 +25,9 @@ class _JobsScreenState extends State<JobsScreen> {
         final jobs = _visibleJobs(state.jobs);
         return Scaffold(
           body: SafeArea(
-            child: state.status == JobStateStatus.loading && state.jobs.isEmpty
+            child:
+                (state.status == JobStateStatus.loading || state.isSyncing) &&
+                    state.jobs.isEmpty
                 ? const Center(child: CircularProgressIndicator())
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -41,7 +44,17 @@ class _JobsScreenState extends State<JobsScreen> {
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 20),
-                      const _OfflineNotice(),
+                      _OfflineNotice(
+                        isSyncing: state.isSyncing,
+                        summary: state.syncSummary,
+                        onSync: () =>
+                            context.read<JobBloc>().add(const SyncRequested()),
+                        onReviewConflict:
+                            state.syncSummary == null ||
+                                state.syncSummary!.conflicts.isEmpty
+                            ? null
+                            : (conflict) => _reviewConflict(context, conflict),
+                      ),
                       const SizedBox(height: 18),
                       _DaySummary(jobs: state.jobs),
                       const SizedBox(height: 28),
@@ -140,6 +153,68 @@ class _JobsScreenState extends State<JobsScreen> {
     );
   }
 
+  Future<void> _reviewConflict(
+    BuildContext context,
+    SyncConflict conflict,
+  ) async {
+    final choice = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Resolve ${conflict.localJob.code} conflict'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Your device · ${_jobProgress(conflict.localJob)}',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            Text('Status: ${_statusLabel(conflict.localJob.status)}'),
+            const SizedBox(height: 16),
+            Text(
+              'Server · ${_jobProgress(conflict.remoteJob)}',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            Text('Status: ${_statusLabel(conflict.remoteJob.status)}'),
+            const SizedBox(height: 12),
+            const Text(
+              'Choose which version to keep. Keeping your work will create a new sync operation.',
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Decide later'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Use server'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Keep my changes'),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    context.read<JobBloc>().add(
+      SyncConflictResolved(conflict.localJob.id, keepLocal: choice),
+    );
+  }
+
+  String _jobProgress(Job job) {
+    final completed = job.checklist.where((item) => item.isCompleted).length;
+    return '$completed of ${job.checklist.length} checklist items complete';
+  }
+
+  String _statusLabel(JobStatus status) => switch (status) {
+    JobStatus.scheduled => 'Scheduled',
+    JobStatus.inProgress => 'In progress',
+    JobStatus.completed => 'Completed',
+  };
+
   String _greeting() {
     final hour = DateTime.now().hour;
     if (hour < 12) return 'Good morning, Alex';
@@ -234,39 +309,81 @@ class _BrandHeader extends StatelessWidget {
 }
 
 class _OfflineNotice extends StatelessWidget {
-  const _OfflineNotice();
+  const _OfflineNotice({
+    required this.isSyncing,
+    required this.summary,
+    required this.onSync,
+    required this.onReviewConflict,
+  });
+
+  final bool isSyncing;
+  final SyncSummary? summary;
+  final VoidCallback onSync;
+  final ValueChanged<SyncConflict>? onReviewConflict;
 
   @override
   Widget build(BuildContext context) {
+    final pending = summary?.pendingCount ?? 0;
+    final conflicts = summary?.conflictCount ?? 0;
+    final message = conflicts > 0
+        ? '$conflicts change${conflicts == 1 ? '' : 's'} need review. Local work is preserved.'
+        : summary?.errorMessage != null && pending > 0
+        ? '$pending change${pending == 1 ? '' : 's'} saved locally. Sync unavailable.'
+        : summary?.errorMessage != null
+        ? 'Could not refresh assigned jobs.'
+        : pending > 0
+        ? '$pending change${pending == 1 ? '' : 's'} waiting to sync.'
+        : summary == null
+        ? 'Saved on this device'
+        : 'All changes synced';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: const Color(0xFFEAF4EE),
         borderRadius: BorderRadius.circular(14),
       ),
-      child: const Row(
+      child: Row(
         children: [
           Icon(Icons.cloud_done_outlined, color: Color(0xFF176B5B), size: 20),
-          SizedBox(width: 10),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Saved on this device',
-              style: TextStyle(
+              message,
+              style: const TextStyle(
                 color: Color(0xFF245B4D),
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
               ),
             ),
           ),
-          Text(
-            'OFFLINE READY',
-            style: TextStyle(
-              color: Color(0xFF397564),
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.5,
+          if (conflicts > 0 && onReviewConflict != null)
+            TextButton.icon(
+              onPressed: () => onReviewConflict!(summary!.conflicts.first),
+              icon: const Icon(Icons.compare_arrows, size: 17),
+              label: const Text('Review'),
+            )
+          else if (summary != null)
+            TextButton.icon(
+              onPressed: isSyncing ? null : onSync,
+              icon: isSyncing
+                  ? const SizedBox(
+                      width: 15,
+                      height: 15,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.sync, size: 17),
+              label: Text(isSyncing ? 'Syncing' : 'Retry'),
+            )
+          else
+            const Text(
+              'OFFLINE READY',
+              style: TextStyle(
+                color: Color(0xFF397564),
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+              ),
             ),
-          ),
         ],
       ),
     );

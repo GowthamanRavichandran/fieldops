@@ -13,6 +13,11 @@ connection.
   survive app restarts.
 - Sign in with Supabase when configured, or use the credential-free local demo.
 - Read and update assigned jobs through Supabase Row Level Security policies.
+- Keep each signed-in user's job cache separate on the device.
+- Queue job and checklist edits in a durable SQLite outbox and retry them from
+  the dashboard.
+- Detect remote revision conflicts and let the technician keep local work or
+  use the server version.
 - Show loading, empty, and error states.
 - Process job actions sequentially through BLoC to avoid overlapping local saves.
 
@@ -20,12 +25,15 @@ connection.
 
 - Flutter and Dart
 - `flutter_bloc` for workflow state
-- Drift/SQLite behind a repository interface, with a v1-to-v2 migration
+- Drift/SQLite behind a repository interface, with versioned migrations
 - Supabase Auth and Postgres Row Level Security for configured online sessions
 
-The local database is the source of truth for demo mode. Authenticated mode
-reads and writes jobs directly to Supabase while online; a persistent offline
-sync queue and photo uploads are not implemented yet.
+The local database is the source of truth in both demo and authenticated modes.
+Authenticated edits are saved locally with an idempotent, revision-aware sync
+operation. The app attempts sync when the workspace opens and offers manual
+retry from the dashboard. The server applies each operation transactionally and
+rejects stale revisions for explicit conflict review. Photo uploads are not
+implemented yet.
 
 After changing a Drift table or migration, regenerate the database code with:
 
@@ -51,8 +59,9 @@ flutter test
 The app starts with sample jobs and does not require credentials or service
 configuration.
 
-To enable Supabase sign-in, apply the migration in `supabase/migrations`, then
-run with your project URL and public client key:
+To enable Supabase sign-in and sync, apply both SQL migrations in
+`supabase/migrations` in timestamp order, then run with your project URL and
+public client key:
 
 ```sh
 flutter run \
@@ -76,5 +85,5 @@ lib/
   models/job.dart           Job, checklist, and lifecycle rules
   screens/                  Technician dashboard and job details
 test/                       Model, repository, BLoC, and widget tests
-supabase/                   RLS schema migration and verification notes
+supabase/                   RLS and idempotent sync RPC migrations
 ```

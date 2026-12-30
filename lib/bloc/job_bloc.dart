@@ -12,6 +12,17 @@ final class JobsRequested extends JobEvent {
   const JobsRequested();
 }
 
+final class SyncRequested extends JobEvent {
+  const SyncRequested();
+}
+
+final class SyncConflictResolved extends JobEvent {
+  const SyncConflictResolved(this.jobId, {required this.keepLocal});
+
+  final String jobId;
+  final bool keepLocal;
+}
+
 final class JobStarted extends JobEvent {
   const JobStarted(this.jobId);
 
@@ -38,22 +49,30 @@ class JobState {
     this.status = JobStateStatus.initial,
     this.jobs = const [],
     this.errorMessage,
+    this.isSyncing = false,
+    this.syncSummary,
   });
 
   final JobStateStatus status;
   final List<Job> jobs;
   final String? errorMessage;
+  final bool isSyncing;
+  final SyncSummary? syncSummary;
 
   JobState copyWith({
     JobStateStatus? status,
     List<Job>? jobs,
     String? errorMessage,
     bool clearError = false,
+    bool? isSyncing,
+    SyncSummary? syncSummary,
   }) {
     return JobState(
       status: status ?? this.status,
       jobs: jobs ?? this.jobs,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
+      isSyncing: isSyncing ?? this.isSyncing,
+      syncSummary: syncSummary ?? this.syncSummary,
     );
   }
 }
@@ -79,6 +98,18 @@ class JobBloc extends Bloc<JobEvent, JobState> {
               jobs: List.unmodifiable(jobs),
             ),
           );
+          if (_repository case final SyncingJobRepository repository) {
+            await _synchronize(repository, emit);
+          }
+        case SyncRequested():
+          if (_repository case final SyncingJobRepository repository) {
+            await _synchronize(repository, emit);
+          }
+        case SyncConflictResolved(:final jobId, :final keepLocal):
+          if (_repository case final SyncingJobRepository repository) {
+            await repository.resolveConflict(jobId, keepLocal: keepLocal);
+            await _synchronize(repository, emit);
+          }
         case JobStarted(:final jobId):
           final job = _findJob(jobId);
           await _saveUpdatedJob(job.start(), emit);
@@ -114,5 +145,45 @@ class JobBloc extends Bloc<JobEvent, JobState> {
     emit(
       JobState(status: JobStateStatus.loaded, jobs: List.unmodifiable(jobs)),
     );
+    if (_repository case final SyncingJobRepository repository) {
+      await _synchronize(repository, emit);
+    }
+  }
+
+  Future<void> _synchronize(
+    SyncingJobRepository repository,
+    Emitter<JobState> emit,
+  ) async {
+    emit(state.copyWith(isSyncing: true, clearError: true));
+    try {
+      final summary = await repository.synchronize();
+      final jobs = await repository.loadJobs();
+      emit(
+        JobState(
+          status: JobStateStatus.loaded,
+          jobs: List.unmodifiable(jobs),
+          syncSummary: summary,
+          errorMessage: summary.errorMessage,
+        ),
+      );
+    } on Object {
+      final previousSummary = state.syncSummary;
+      const errorMessage =
+          'Sync failed unexpectedly. Your local work remains on this device.';
+      emit(
+        state.copyWith(
+          isSyncing: false,
+          syncSummary: SyncSummary(
+            pendingCount: state.jobs
+                .where((job) => job.hasPendingChanges)
+                .length,
+            conflictCount: previousSummary?.conflictCount ?? 0,
+            conflicts: previousSummary?.conflicts ?? const [],
+            errorMessage: errorMessage,
+          ),
+          errorMessage: errorMessage,
+        ),
+      );
+    }
   }
 }

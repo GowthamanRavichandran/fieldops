@@ -70,11 +70,11 @@ requires applying the migration to a Supabase project.
 
 ### Phase 3: Offline synchronization
 
-#### Task 3: Add a persistent, retryable sync outbox
+#### Task 3: Add a persistent, retryable sync outbox — implemented
 
 Queue local status and checklist edits in the same local transaction as the
 user-facing update. Sync queued operations when the app is opened or the user
-requests a retry.
+requests a retry. Each account has an isolated local cache and outbox.
 
 **Acceptance criteria**
 
@@ -84,8 +84,11 @@ requests a retry.
 - A conflicting server revision is surfaced for review instead of silently
   replacing local work.
 
-**Verification:** tests using a deterministic fake remote service for offline,
-retry, duplicate-delivery, and conflict cases.
+**Verification:** Drift persistence/migration tests and deterministic fake
+remote tests cover retry, stable operation IDs, revision conflicts, and both
+conflict-resolution choices. `flutter test`, `flutter analyze`, and formatting
+checks pass. A live Supabase project is still required to exercise the SQL RPC
+and RLS policies end to end.
 
 **Dependencies:** Tasks 1 and 2.
 

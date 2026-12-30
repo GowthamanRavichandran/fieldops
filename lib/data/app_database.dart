@@ -17,6 +17,8 @@ class Jobs extends Table {
   BoolColumn get hasPendingChanges =>
       boolean().withDefault(const Constant(false))();
   DateTimeColumn get localUpdatedAt => dateTime().nullable()();
+  TextColumn get ownerUserId => text().withDefault(const Constant('demo'))();
+  IntColumn get remoteRevision => integer().withDefault(const Constant(1))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -36,13 +38,34 @@ class ChecklistItems extends Table {
   Set<Column<Object>> get primaryKey => {jobId, id};
 }
 
-@DriftDatabase(tables: [Jobs, ChecklistItems])
+@DataClassName('SyncOperationRecord')
+@TableIndex(
+  name: 'sync_operations_owner_job',
+  columns: {#ownerUserId, #jobId},
+  unique: true,
+)
+class SyncOperations extends Table {
+  TextColumn get id => text()();
+  TextColumn get ownerUserId => text()();
+  TextColumn get jobId => text()();
+  TextColumn get payload => text()();
+  IntColumn get baseRevision => integer()();
+  DateTimeColumn get createdAt => dateTime()();
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
+  TextColumn get state => text().withDefault(const Constant('pending'))();
+  TextColumn get lastError => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [Jobs, ChecklistItems, SyncOperations])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'fieldops'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -60,6 +83,11 @@ class AppDatabase extends _$AppDatabase {
               AND earlier.rowid <= checklist_items.rowid
           )
         ''');
+      }
+      if (from < 3) {
+        await migrator.addColumn(jobs, jobs.ownerUserId);
+        await migrator.addColumn(jobs, jobs.remoteRevision);
+        await migrator.createTable(syncOperations);
       }
     },
     beforeOpen: (_) async {

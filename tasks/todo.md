@@ -22,10 +22,14 @@
 
 ## Phase 3: Offline synchronization
 
-- [ ] **Task 3 — Add a persistent sync outbox**
+- [x] **Task 3 — Add a persistent sync outbox**
   - Queue local edits transactionally; implement retry, idempotency, and
     explicit conflict handling.
   - Dependencies: Tasks 1 and 2.
+  - Verified: disk-reopen queue persistence, retry/idempotency behavior, both
+    conflict-resolution choices, `flutter test`, and `flutter analyze`.
+  - Live Supabase execution still requires applying both migrations to a
+    configured project.
 
 ## Phase 4: Job evidence
 

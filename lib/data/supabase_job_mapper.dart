@@ -3,6 +3,26 @@ import '../models/job.dart';
 class SupabaseJobMapper {
   const SupabaseJobMapper._();
 
+  static Job fromSnapshot(Map<String, dynamic> snapshot) {
+    final checklist = snapshot['checklist'];
+    if (checklist is! List) {
+      throw const FormatException(
+        'Supabase returned an invalid job checklist.',
+      );
+    }
+    return fromRows(
+      jobRows: [snapshot],
+      checklistRows: checklist.map((row) {
+        if (row is! Map) {
+          throw const FormatException(
+            'Supabase returned an invalid checklist item.',
+          );
+        }
+        return Map<String, dynamic>.from(row);
+      }).toList(),
+    ).single;
+  }
+
   static List<Job> fromRows({
     required List<Map<String, dynamic>> jobRows,
     required List<Map<String, dynamic>> checklistRows,
@@ -38,6 +58,7 @@ class SupabaseJobMapper {
         status: JobStatus.values.byName(row['status'] as String),
         customerNote: row['customer_note'] as String?,
         hasPendingChanges: false,
+        remoteRevision: row['revision'] as int? ?? 1,
         checklist: List.unmodifiable(checklist.map((entry) => entry.$2)),
       );
     }).toList();

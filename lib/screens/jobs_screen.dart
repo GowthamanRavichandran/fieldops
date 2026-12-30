@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bloc/job_bloc.dart';
+import '../bloc/job_evidence_bloc.dart';
 import '../data/job_repository.dart';
 import '../models/job.dart';
 import 'job_detail_screen.dart';
@@ -143,10 +144,14 @@ class _JobsScreenState extends State<JobsScreen> {
 
   void _openJob(BuildContext context, Job job) {
     final bloc = context.read<JobBloc>();
+    final evidenceBloc = context.read<JobEvidenceBloc>();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => BlocProvider.value(
-          value: bloc,
+        builder: (_) => MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: bloc),
+            BlocProvider.value(value: evidenceBloc),
+          ],
           child: JobDetailScreen(jobId: job.id),
         ),
       ),
@@ -493,18 +498,26 @@ class _JobCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text(
-                    TimeOfDay.fromDateTime(job.scheduledAt).format(context),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: const Color(0xFF176B5B),
+                  Expanded(
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      children: [
+                        Text(
+                          TimeOfDay.fromDateTime(
+                            job.scheduledAt,
+                          ).format(context),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(color: const Color(0xFF176B5B)),
+                        ),
+                        Text(
+                          '·  ${job.durationMinutes} min',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    '·  ${job.durationMinutes} min',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const Spacer(),
                   _StatusChip(status: job.status),
                 ],
               ),

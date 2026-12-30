@@ -1,6 +1,6 @@
 # Supabase setup and access checks
 
-1. Create a Supabase project and apply both SQL migrations in `migrations/` in
+1. Create a Supabase project and apply all SQL migrations in `migrations/` in
    timestamp order.
 2. Create two technician accounts with Supabase Auth.
 3. Add jobs whose `assigned_to` values are the technicians' Auth user IDs, plus
@@ -15,6 +15,13 @@ checklist and status updates atomically, records operation IDs for idempotent
 retries, and returns a server snapshot when the submitted revision is stale. A
 database trigger rejects invalid status transitions and completion while
 required checklist items remain incomplete.
+
+The evidence migration adds technician notes and photos with the same assigned
+job boundary. The `job-evidence` bucket is private and limited to JPEG, PNG,
+and WebP files up to 5 MiB. The app also validates image signatures before
+persisting photos; local metadata and photo files remain queued when offline.
+Storage uploads use stable object paths and upsert so retrying after an
+interrupted response does not create duplicate photos.
 
 ## Manual RLS verification
 
@@ -58,3 +65,8 @@ payload. The second call should return the first result without applying a
 second revision increment. To confirm conflict handling, submit a stale
 `p_expected_revision` and check for `outcome = 'conflict'` with a server
 snapshot.
+
+For evidence access, verify that an assigned technician can insert a note and
+upload a photo only after inserting its matching `job_evidence` row. Confirm
+that a different technician cannot read the row or access the private object,
+and that direct anonymous requests are denied.

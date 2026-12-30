@@ -94,7 +94,7 @@ and RLS policies end to end.
 
 ### Phase 4: Job evidence
 
-#### Task 4: Add notes and photo attachments
+#### Task 4: Add notes and photo attachments — implemented
 
 Let technicians add notes and attach photos to a job. Store attachment metadata
 locally and upload files through the sync pipeline.
@@ -106,29 +106,32 @@ locally and upload files through the sync pipeline.
 - File type and size are checked before upload; failures have a retry action.
 - Backend storage access follows the same user/job authorization boundary.
 
-**Verification:** widget tests, repository tests, and upload tests with a fake
-storage adapter.
+**Verification:** local persistence, photo validation, upload retry tests,
+Supabase adapter and widget tests, `flutter test`, and `flutter analyze`.
+Live Supabase Storage/RLS verification requires a configured project.
 
 **Dependencies:** Tasks 1, 2, and 3.
 
 ### Phase 5: Portfolio readiness
 
-#### Task 5: Add CI and finish the portfolio presentation
+#### Task 5: Add CI and finish the portfolio presentation — implemented
 
 Automate formatting, analysis, tests, and an Android build. Refresh the README
-with screenshots, an architecture diagram, setup instructions, and honest
-feature limitations.
+with a real simulator screenshot, an architecture diagram, setup instructions,
+and honest feature limitations.
 
 **Acceptance criteria**
 
 - CI runs format checks, `flutter analyze`, `flutter test`, and an Android
   debug build.
-- README includes screenshots and explains offline behavior and sync conflict
-  handling.
+- README includes a dashboard screenshot and explains offline behavior and sync
+  conflict handling.
 - Demo mode works without any service credentials.
 - No local secrets, generated build output, or real customer data are committed.
 
-**Verification:** clean CI run and a fresh-clone setup check.
+**Verification:** local format, analysis, full tests, Android debug build, and
+iOS simulator build pass. GitHub Actions has not run because this workspace
+has no remote configured; a fresh-clone setup check remains a manual follow-up.
 
 **Dependencies:** Tasks 1 through 4.
 

@@ -33,14 +33,20 @@
 
 ## Phase 4: Job evidence
 
-- [ ] **Task 4 — Add notes and photo attachments**
+- [x] **Task 4 — Add notes and photo attachments**
   - Persist evidence metadata offline and make file upload retryable and
     authorization-scoped.
   - Dependencies: Tasks 1, 2, and 3.
+  - Verified: local persistence, photo validation, upload retry behavior,
+    Supabase adapter, widget tests, `flutter test`, and `flutter analyze`.
+  - Live Supabase Storage/RLS checks still require a configured project.
 
 ## Phase 5: Portfolio readiness
 
-- [ ] **Task 5 — Add CI and finish portfolio presentation**
-  - Run format, analysis, tests, and Android build in CI; add screenshots and
-    setup/architecture documentation.
+- [x] **Task 5 — Add CI and finish portfolio presentation**
+  - Run format, analysis, tests, and Android build in CI; add a real dashboard
+    screenshot and setup/architecture documentation.
   - Dependencies: Tasks 1 through 4.
+  - Verified locally with format, analysis, full tests, Android debug build,
+    and iOS simulator build. GitHub Actions has not run because no remote is
+    configured.

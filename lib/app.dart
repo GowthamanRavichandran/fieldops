@@ -6,7 +6,9 @@ import 'data/job_repository.dart';
 import 'screens/jobs_screen.dart';
 
 class FieldOpsApp extends StatelessWidget {
-  const FieldOpsApp({super.key});
+  const FieldOpsApp({super.key, this.jobRepository});
+
+  final JobRepository? jobRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -14,7 +16,9 @@ class FieldOpsApp extends StatelessWidget {
     const green = Color(0xFF176B5B);
 
     return BlocProvider(
-      create: (_) => JobBloc(LocalJobRepository())..add(const JobsRequested()),
+      create: (_) =>
+          JobBloc(jobRepository ?? LocalJobRepository())
+            ..add(const JobsRequested()),
       child: MaterialApp(
         title: 'FieldOps',
         debugShowCheckedModeBanner: false,

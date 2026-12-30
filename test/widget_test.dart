@@ -1,15 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:fieldops_flutter/app.dart';
+import 'package:fieldops_flutter/data/app_database.dart';
+import 'package:fieldops_flutter/data/job_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:drift/native.dart';
 
 void main() {
+  late AppDatabase database;
+
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    database = AppDatabase(NativeDatabase.memory());
+  });
+
+  tearDown(() async {
+    await database.close();
   });
 
   testWidgets('shows the local-first technician job dashboard', (tester) async {
-    await tester.pumpWidget(const FieldOpsApp());
+    await tester.pumpWidget(
+      FieldOpsApp(jobRepository: LocalJobRepository(database: database)),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('FIELDOPS'), findsOneWidget);
@@ -18,7 +28,9 @@ void main() {
   });
 
   testWidgets('opens a job and shows its required checklist', (tester) async {
-    await tester.pumpWidget(const FieldOpsApp());
+    await tester.pumpWidget(
+      FieldOpsApp(jobRepository: LocalJobRepository(database: database)),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Northstar Dental'));
@@ -32,7 +44,9 @@ void main() {
   testWidgets('starts and completes a job after required checks', (
     tester,
   ) async {
-    await tester.pumpWidget(const FieldOpsApp());
+    await tester.pumpWidget(
+      FieldOpsApp(jobRepository: LocalJobRepository(database: database)),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Northstar Dental'));
     await tester.pumpAndSettle();

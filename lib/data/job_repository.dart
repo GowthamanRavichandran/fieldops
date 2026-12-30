@@ -1,8 +1,7 @@
-import 'dart:convert';
-
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:drift/drift.dart';
 
 import '../models/job.dart';
+import 'app_database.dart';
 
 abstract interface class JobRepository {
   Future<List<Job>> loadJobs();
@@ -10,32 +9,105 @@ abstract interface class JobRepository {
 }
 
 class LocalJobRepository implements JobRepository {
-  static const _storageKey = 'fieldops.jobs.v1';
+  LocalJobRepository({AppDatabase? database})
+    : _database = database ?? AppDatabase();
+
+  final AppDatabase _database;
 
   @override
   Future<List<Job>> loadJobs() async {
-    final preferences = await SharedPreferences.getInstance();
-    final storedJobs = preferences.getString(_storageKey);
-    if (storedJobs == null) {
+    final records = await (_database.select(
+      _database.jobs,
+    )..orderBy([(job) => OrderingTerm.asc(job.scheduledAt)])).get();
+    if (records.isEmpty) {
       final jobs = _demoJobs();
       await saveJobs(jobs);
       return jobs;
     }
 
-    final decoded = jsonDecode(storedJobs) as List<dynamic>;
-    return decoded
-        .map((item) => Job.fromJson(Map<String, dynamic>.from(item as Map)))
+    final jobIds = records.map((record) => record.id).toList();
+    final checklistRecords =
+        await (_database.select(_database.checklistItems)
+              ..where((item) => item.jobId.isIn(jobIds))
+              ..orderBy([
+                (item) => OrderingTerm.asc(item.jobId),
+                (item) => OrderingTerm.asc(item.sortOrder),
+              ]))
+            .get();
+    final checklistByJob = <String, List<ChecklistItem>>{};
+    for (final item in checklistRecords) {
+      checklistByJob
+          .putIfAbsent(item.jobId, () => [])
+          .add(
+            ChecklistItem(
+              id: item.id,
+              title: item.title,
+              isRequired: item.isRequired,
+              isCompleted: item.isCompleted,
+            ),
+          );
+    }
+
+    return records
+        .map(
+          (record) => Job(
+            id: record.id,
+            code: record.code,
+            customerName: record.customerName,
+            serviceType: record.serviceType,
+            address: record.address,
+            scheduledAt: record.scheduledAt,
+            durationMinutes: record.durationMinutes,
+            status: JobStatus.values.byName(record.status),
+            customerNote: record.customerNote,
+            hasPendingChanges: record.hasPendingChanges,
+            checklist: List.unmodifiable(
+              checklistByJob[record.id] ?? const <ChecklistItem>[],
+            ),
+          ),
+        )
         .toList();
   }
 
   @override
   Future<void> saveJobs(List<Job> jobs) async {
-    final preferences = await SharedPreferences.getInstance();
-    final encoded = jsonEncode(jobs.map((job) => job.toJson()).toList());
-    final saved = await preferences.setString(_storageKey, encoded);
-    if (!saved) {
-      throw StateError('Could not save jobs on this device.');
-    }
+    final updatedAt = DateTime.now();
+    await _database.transaction(() async {
+      await _database.delete(_database.checklistItems).go();
+      await _database.delete(_database.jobs).go();
+      await _database.batch((batch) {
+        batch.insertAll(
+          _database.jobs,
+          jobs.map(
+            (job) => JobsCompanion.insert(
+              id: job.id,
+              code: job.code,
+              customerName: job.customerName,
+              serviceType: job.serviceType,
+              address: job.address,
+              scheduledAt: job.scheduledAt,
+              durationMinutes: job.durationMinutes,
+              status: job.status.name,
+              customerNote: Value(job.customerNote),
+              hasPendingChanges: Value(job.hasPendingChanges),
+              localUpdatedAt: Value(updatedAt),
+            ),
+          ),
+        );
+        batch.insertAll(_database.checklistItems, [
+          for (final job in jobs)
+            for (var index = 0; index < job.checklist.length; index++)
+              ChecklistItemsCompanion.insert(
+                id: job.checklist[index].id,
+                jobId: job.id,
+                title: job.checklist[index].title,
+                isRequired: Value(job.checklist[index].isRequired),
+                isCompleted: Value(job.checklist[index].isCompleted),
+                sortOrder: Value(index),
+              ),
+        ]);
+      });
+    });
   }
 
   List<Job> _demoJobs() {

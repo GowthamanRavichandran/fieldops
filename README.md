@@ -9,7 +9,8 @@ connection.
 - Browse seeded technician jobs by today's route, all assigned jobs, or completed
   work.
 - Start jobs, complete required checklist items, and finish jobs.
-- Persist job and checklist changes on-device so they survive app restarts.
+- Persist job and checklist changes in a versioned Drift/SQLite database so they
+  survive app restarts.
 - Show loading, empty, and error states.
 - Process job actions sequentially through BLoC to avoid overlapping local saves.
 
@@ -17,13 +18,17 @@ connection.
 
 - Flutter and Dart
 - `flutter_bloc` for workflow state
-- `shared_preferences` behind a repository interface for this small local demo
+- Drift/SQLite behind a repository interface, with a v1-to-v2 migration
 
-The repository is the boundary for local data access. For a production-sized
-offline dataset, replace the current key-value persistence with Drift/SQLite,
-then add an authenticated remote repository and an explicit retryable sync
-queue. This starter does not yet include a backend, authentication, photo
-uploads, or remote synchronization.
+The repository is the boundary for local data access. The local database is the
+source of truth for the current demo. This starter does not yet include a
+backend, authentication, photo uploads, or remote synchronization.
+
+After changing a Drift table or migration, regenerate the database code with:
+
+```sh
+dart run build_runner build
+```
 
 ## Run locally
 
@@ -49,6 +54,7 @@ configuration.
 lib/
   app.dart                  App theme and BLoC setup
   bloc/job_bloc.dart        Job events, state, and workflow handling
+  data/app_database.dart    Drift tables and schema migrations
   data/job_repository.dart  Local persistence and demo data
   models/job.dart           Job, checklist, and lifecycle rules
   screens/                  Technician dashboard and job details

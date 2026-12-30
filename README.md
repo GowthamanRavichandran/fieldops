@@ -43,12 +43,14 @@ After changing a Drift table or migration, regenerate the database code with:
 dart run build_runner build
 ```
 
-## Run locally
+## Run locally (demo mode)
 
 ```sh
 flutter pub get
 flutter run
 ```
+
+Demo mode uses seeded local jobs and requires no Supabase configuration.
 
 Run checks:
 
@@ -58,22 +60,58 @@ flutter analyze
 flutter test
 ```
 
-The app starts with sample jobs and does not require credentials or service
-configuration.
+## Connect to Supabase
 
-To enable Supabase sign-in and sync, apply all SQL migrations in
-`supabase/migrations` in timestamp order, then run with your project URL and
-public client key. The third migration creates the private evidence bucket and
-its assignment-scoped policies:
+To try authentication, remote job sync, and private photo uploads:
 
-```sh
-flutter run \
-  --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
-  --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_CLIENT_KEY
-```
+1. Create a Supabase project. In the project dashboard, open **Project
+   Settings → API** and copy the **Project URL** and a **Publishable key**.
+   The key is public-client configuration; never use a `service_role` or
+   secret key in this app.
+2. In **SQL Editor**, run the migration files below in timestamp order:
+   - `supabase/migrations/20261230160000_fieldops_access.sql`
+   - `supabase/migrations/20261230170000_sync_outbox.sql`
+   - `supabase/migrations/20261230180000_job_evidence.sql`
+3. In **Authentication → Users**, create a test user with an email and
+   password, confirm the test account, and copy its user UUID.
+4. In **SQL Editor**, add a sample job assigned to that UUID and its checklist.
+   Replace `<AUTH_USER_UUID>` with the UUID from the previous step:
 
-Never use a Supabase `service_role` key in the Flutter app or commit it to the
-repository. Without both defines, FieldOps opens directly in local demo mode.
+   ```sql
+   insert into public.jobs (
+     id, code, customer_name, service_type, address, scheduled_at,
+     duration_minutes, status, customer_note, assigned_to
+   ) values (
+     'demo-001', 'FO-1001', 'Northstar Dental', 'Equipment inspection',
+     '24 Market Street, Downtown', now() + interval '1 hour',
+     75, 'scheduled', 'Inspect the compressor.', '<AUTH_USER_UUID>'
+   );
+
+   insert into public.checklist_items (
+     job_id, id, title, is_required, is_completed, sort_order
+   ) values
+     ('demo-001', 'confirm-access', 'Confirm site access', true, false, 1),
+     ('demo-001', 'inspect-equipment', 'Inspect equipment', true, false, 2);
+   ```
+
+   Run this seed SQL in the Supabase dashboard, not from the Flutter app.
+   Use test data only.
+5. From the project root, run the app with your project URL and publishable
+   key:
+
+   ```sh
+   flutter run \
+     --dart-define=SUPABASE_URL=https://YOUR_PROJECT_ID.supabase.co \
+     --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+   ```
+
+6. Sign in with the test user's email and password. The assigned sample job
+   should appear in the workspace.
+
+If the app opens straight to the dashboard, it is running in local demo mode:
+check that **both** Dart defines were passed. If the signed-in workspace has no
+jobs, verify the job's `assigned_to` value matches that user's UUID. See
+[`supabase/README.md`](./supabase/README.md) for access-control and sync checks.
 
 ## Project structure
 

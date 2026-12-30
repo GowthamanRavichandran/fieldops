@@ -50,7 +50,7 @@ current `JobRepository` contract where practical.
 
 ### Phase 2: Backend boundary and access control
 
-#### Task 2: Add authenticated Supabase access
+#### Task 2: Add authenticated Supabase access — implemented
 
 Define the remote job contract, sign-in/session handling, and database access
 policies before syncing user data. Keep demo mode available.
@@ -62,8 +62,9 @@ policies before syncing user data. Keep demo mode available.
 - Missing configuration produces a clear setup error; secrets are not in source
   control.
 
-**Verification:** policy tests or documented SQL checks, auth tests with a
-controlled test account, and `flutter analyze`.
+**Verification:** auth BLoC and widget tests, remote-row mapper tests,
+documented SQL access checks, and `flutter analyze`. Live RLS verification
+requires applying the migration to a Supabase project.
 
 **Dependencies:** Task 1.
 
@@ -138,7 +139,9 @@ feature limitations.
 | Scope grows into a full dispatch platform | Medium | Defer dispatcher/admin UI until the technician workflow is complete |
 | Backend setup blocks local development | Medium | Keep seeded demo mode independent from remote configuration |
 
-## Open decision before Phase 2
+## Open setup requirement before live integration
 
-- Confirm Supabase as the backend, or choose another backend. Do not share
-  service-role credentials in chat; configure secrets locally or in CI.
+- Supabase is confirmed. The project URL and publishable key are not configured
+  in this workspace; add them as local Dart defines to test a real session.
+- Apply the SQL migration and run the documented RLS checks before using real
+  technician data. Never use a service-role key in the Flutter app.

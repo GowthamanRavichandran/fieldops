@@ -12,10 +12,13 @@
 
 ## Phase 2: Backend and access control
 
-- [ ] **Task 2 — Add authenticated Supabase access**
-  - Confirm Supabase and configure a project before implementation.
+- [x] **Task 2 — Add authenticated Supabase access**
+  - Supabase selected; configure a project before live verification.
   - Add auth/session handling and backend-enforced technician access policies.
   - Dependencies: Task 1.
+  - Implemented: auth screen, Supabase adapters, RLS migration, and documented
+    manual policy checks. A live project is still needed for end-to-end RLS
+    verification.
 
 ## Phase 3: Offline synchronization
 

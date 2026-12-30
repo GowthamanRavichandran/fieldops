@@ -6,7 +6,9 @@ import '../models/job.dart';
 import 'job_detail_screen.dart';
 
 class JobsScreen extends StatefulWidget {
-  const JobsScreen({super.key});
+  const JobsScreen({super.key, this.onSignOut});
+
+  final VoidCallback? onSignOut;
 
   @override
   State<JobsScreen> createState() => _JobsScreenState();
@@ -27,7 +29,7 @@ class _JobsScreenState extends State<JobsScreen> {
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                     children: [
-                      _BrandHeader(),
+                      _BrandHeader(onSignOut: widget.onSignOut),
                       const SizedBox(height: 26),
                       Text(
                         _greeting(),
@@ -127,8 +129,14 @@ class _JobsScreenState extends State<JobsScreen> {
   }
 
   void _openJob(BuildContext context, Job job) {
+    final bloc = context.read<JobBloc>();
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => JobDetailScreen(jobId: job.id)),
+      MaterialPageRoute<void>(
+        builder: (_) => BlocProvider.value(
+          value: bloc,
+          child: JobDetailScreen(jobId: job.id),
+        ),
+      ),
     );
   }
 
@@ -160,6 +168,10 @@ class _JobsScreenState extends State<JobsScreen> {
 }
 
 class _BrandHeader extends StatelessWidget {
+  const _BrandHeader({this.onSignOut});
+
+  final VoidCallback? onSignOut;
+
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -198,17 +210,24 @@ class _BrandHeader extends StatelessWidget {
           ],
         ),
         const Spacer(),
-        const CircleAvatar(
-          radius: 19,
-          backgroundColor: Color(0xFFE6EEE8),
-          child: Text(
-            'A',
-            style: TextStyle(
-              color: Color(0xFF176B5B),
-              fontWeight: FontWeight.w700,
+        if (onSignOut == null)
+          const CircleAvatar(
+            radius: 19,
+            backgroundColor: Color(0xFFE6EEE8),
+            child: Text(
+              'A',
+              style: TextStyle(
+                color: Color(0xFF176B5B),
+                fontWeight: FontWeight.w700,
+              ),
             ),
+          )
+        else
+          IconButton(
+            onPressed: onSignOut,
+            tooltip: 'Sign out',
+            icon: const Icon(Icons.logout_rounded),
           ),
-        ),
       ],
     );
   }

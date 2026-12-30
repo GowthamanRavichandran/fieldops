@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fieldops_flutter/app.dart';
+import 'package:fieldops_flutter/auth/auth_repository.dart';
 import 'package:fieldops_flutter/data/app_database.dart';
 import 'package:fieldops_flutter/data/job_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,4 +71,75 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Completed'), findsOneWidget);
   });
+
+  testWidgets('offers local demo mode from the Supabase sign-in screen', (
+    tester,
+  ) async {
+    final repository = LocalJobRepository(database: database);
+    await tester.pumpWidget(
+      FieldOpsApp(
+        jobRepository: repository,
+        authRepository: _FakeAuthRepository(),
+        authenticatedJobRepository: repository,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back'), findsOneWidget);
+    await tester.tap(find.text('Continue with local demo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Northstar Dental'), findsOneWidget);
+  });
+
+  testWidgets('opens remote workspace after successful sign-in', (
+    tester,
+  ) async {
+    final repository = LocalJobRepository(database: database);
+    await tester.pumpWidget(
+      FieldOpsApp(
+        jobRepository: repository,
+        authRepository: _FakeAuthRepository(),
+        authenticatedJobRepository: repository,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('signin-email')),
+      'tech@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('signin-password')),
+      'correct-password',
+    );
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Northstar Dental'), findsOneWidget);
+    expect(find.byTooltip('Sign out'), findsOneWidget);
+  });
+}
+
+class _FakeAuthRepository implements AuthRepository {
+  AuthUser? user;
+
+  @override
+  AuthUser? get currentUser => user;
+
+  @override
+  Stream<AuthUser?> get authStateChanges => const Stream.empty();
+
+  @override
+  Future<void> signInWithPassword({
+    required String email,
+    required String password,
+  }) async {
+    user = AuthUser(id: 'user-1', email: email);
+  }
+
+  @override
+  Future<void> signOut() async {
+    user = null;
+  }
 }

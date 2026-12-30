@@ -1,18 +1,23 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/job.dart';
 import 'app_database.dart';
+import 'evidence_photo_validator.dart';
+import 'job_evidence.dart';
 import 'job_repository.dart';
 import 'job_sync_api.dart';
 import 'supabase_job_mapper.dart';
 
-class SupabaseJobRepository implements SyncingJobRepository {
+class SupabaseJobRepository
+    implements SyncingJobRepository, SyncingJobEvidenceRepository {
   SupabaseJobRepository(
     SupabaseClient client, {
     AppDatabase? database,
     JobSyncApi? syncApi,
+    JobEvidenceSyncApi? evidenceSyncApi,
     String Function()? ownerUserIdResolver,
   }) : _localRepository = LocalJobRepository(
          database: database,
@@ -26,10 +31,13 @@ class SupabaseJobRepository implements SyncingJobRepository {
                return user.id;
              },
        ),
-       _syncApi = syncApi ?? _SupabaseJobSyncApi(client);
+       _syncApi = syncApi ?? _SupabaseJobSyncApi(client),
+       _evidenceSyncApi =
+           evidenceSyncApi ?? _SupabaseJobEvidenceSyncApi(client);
 
   final LocalJobRepository _localRepository;
   final JobSyncApi _syncApi;
+  final JobEvidenceSyncApi _evidenceSyncApi;
 
   @override
   Future<List<Job>> loadJobs() => _localRepository.loadJobs();
@@ -40,6 +48,49 @@ class SupabaseJobRepository implements SyncingJobRepository {
   @override
   Future<void> resolveConflict(String jobId, {required bool keepLocal}) =>
       _localRepository.resolveConflict(jobId, keepLocal: keepLocal);
+
+  @override
+  Future<List<JobEvidence>> evidenceForJob(String jobId) =>
+      _localRepository.evidenceForJob(jobId);
+
+  @override
+  Future<JobEvidence> addNoteEvidence(String jobId, String note) =>
+      _localRepository.addNoteEvidence(jobId, note);
+
+  @override
+  Future<JobEvidence> addPhotoEvidence(
+    String jobId, {
+    required List<int> bytes,
+    String? declaredContentType,
+  }) => _localRepository.addPhotoEvidence(
+    jobId,
+    bytes: bytes,
+    declaredContentType: declaredContentType,
+  );
+
+  @override
+  Future<List<JobEvidence>> pendingEvidence() =>
+      _localRepository.pendingEvidence();
+
+  @override
+  Future<void> markEvidenceUploaded(String id, {String? storagePath}) =>
+      _localRepository.markEvidenceUploaded(id, storagePath: storagePath);
+
+  @override
+  Future<void> markEvidenceFailed(String id, String error) =>
+      _localRepository.markEvidenceFailed(id, error);
+
+  @override
+  Future<void> synchronizeEvidence() async {
+    for (final evidence in await pendingEvidence()) {
+      try {
+        final storagePath = await _evidenceSyncApi.sync(evidence);
+        await markEvidenceUploaded(evidence.id, storagePath: storagePath);
+      } on Exception catch (error) {
+        await markEvidenceFailed(evidence.id, error.toString());
+      }
+    }
+  }
 
   @override
   Future<SyncSummary> synchronize() async {
@@ -77,6 +128,7 @@ class SupabaseJobRepository implements SyncingJobRepository {
         );
       }
     }
+    await synchronizeEvidence();
 
     return _buildSyncSummary();
   }
@@ -98,6 +150,94 @@ class SupabaseJobRepository implements SyncingJobRepository {
         );
       }).toList(),
     );
+  }
+}
+
+class _SupabaseJobEvidenceSyncApi implements JobEvidenceSyncApi {
+  const _SupabaseJobEvidenceSyncApi(this._client);
+
+  static const _bucket = 'job-evidence';
+  final SupabaseClient _client;
+
+  @override
+  Future<String?> sync(JobEvidence evidence) async {
+    final existing = await _client
+        .from('job_evidence')
+        .select(
+          'state, storage_path, user_id, job_id, kind, note, content_type, file_size',
+        )
+        .eq('id', evidence.id)
+        .maybeSingle();
+
+    final extension = switch (evidence.contentType) {
+      'image/jpeg' => 'jpg',
+      'image/png' => 'png',
+      'image/webp' => 'webp',
+      null => null,
+      _ => throw const FormatException('Unsupported evidence image type.'),
+    };
+    final storagePath = extension == null
+        ? null
+        : '${evidence.ownerUserId}/${evidence.id}.$extension';
+
+    if (existing != null) {
+      if (existing['user_id'] != evidence.ownerUserId ||
+          existing['job_id'] != evidence.jobId ||
+          existing['kind'] != evidence.kind.name ||
+          existing['note'] != evidence.note ||
+          existing['content_type'] != evidence.contentType ||
+          existing['file_size'] != evidence.fileSize ||
+          existing['storage_path'] != storagePath) {
+        throw const FormatException('Stored evidence metadata does not match.');
+      }
+      if (existing['state'] == 'uploaded') return storagePath;
+      if (evidence.kind == EvidenceKind.note) {
+        await _client
+            .from('job_evidence')
+            .update({'state': 'uploaded'})
+            .eq('id', evidence.id);
+        return null;
+      }
+    } else {
+      await _client.from('job_evidence').insert({
+        'id': evidence.id,
+        'user_id': evidence.ownerUserId,
+        'job_id': evidence.jobId,
+        'kind': evidence.kind.name,
+        'note': evidence.note,
+        'content_type': evidence.contentType,
+        'file_size': evidence.fileSize,
+        'storage_path': storagePath,
+        'state': evidence.kind == EvidenceKind.note ? 'uploaded' : 'pending',
+      });
+    }
+
+    if (evidence.kind == EvidenceKind.note) return null;
+    final localPath = evidence.localPath;
+    final contentType = evidence.contentType;
+    if (localPath == null || contentType == null || storagePath == null) {
+      throw const FormatException('Photo evidence is missing local file data.');
+    }
+    final bytes = await File(localPath).readAsBytes();
+    final validatedType = EvidencePhotoValidator.validate(
+      bytes,
+      declaredContentType: contentType,
+    );
+    if (bytes.length != evidence.fileSize) {
+      throw const FormatException('Photo evidence changed after it was saved.');
+    }
+    await _client.storage
+        .from(_bucket)
+        .uploadBinary(
+          storagePath,
+          bytes,
+          fileOptions: FileOptions(contentType: validatedType, upsert: true),
+        );
+    await _client
+        .from('job_evidence')
+        .update({'state': 'uploaded'})
+        .eq('id', evidence.id);
+    return storagePath;
   }
 }
 

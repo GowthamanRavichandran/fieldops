@@ -1777,15 +1777,738 @@ class SyncOperationsCompanion extends UpdateCompanion<SyncOperationRecord> {
   }
 }
 
+class $JobEvidenceItemsTable extends JobEvidenceItems
+    with TableInfo<$JobEvidenceItemsTable, JobEvidenceRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $JobEvidenceItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ownerUserIdMeta = const VerificationMeta(
+    'ownerUserId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerUserId = GeneratedColumn<String>(
+    'owner_user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jobIdMeta = const VerificationMeta('jobId');
+  @override
+  late final GeneratedColumn<String> jobId = GeneratedColumn<String>(
+    'job_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES jobs (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _localPathMeta = const VerificationMeta(
+    'localPath',
+  );
+  @override
+  late final GeneratedColumn<String> localPath = GeneratedColumn<String>(
+    'local_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _contentTypeMeta = const VerificationMeta(
+    'contentType',
+  );
+  @override
+  late final GeneratedColumn<String> contentType = GeneratedColumn<String>(
+    'content_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fileSizeMeta = const VerificationMeta(
+    'fileSize',
+  );
+  @override
+  late final GeneratedColumn<int> fileSize = GeneratedColumn<int>(
+    'file_size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('queued'),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _storagePathMeta = const VerificationMeta(
+    'storagePath',
+  );
+  @override
+  late final GeneratedColumn<String> storagePath = GeneratedColumn<String>(
+    'storage_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ownerUserId,
+    jobId,
+    kind,
+    note,
+    localPath,
+    contentType,
+    fileSize,
+    status,
+    createdAt,
+    storagePath,
+    lastError,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'job_evidence_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<JobEvidenceRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('owner_user_id')) {
+      context.handle(
+        _ownerUserIdMeta,
+        ownerUserId.isAcceptableOrUnknown(
+          data['owner_user_id']!,
+          _ownerUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerUserIdMeta);
+    }
+    if (data.containsKey('job_id')) {
+      context.handle(
+        _jobIdMeta,
+        jobId.isAcceptableOrUnknown(data['job_id']!, _jobIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jobIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('local_path')) {
+      context.handle(
+        _localPathMeta,
+        localPath.isAcceptableOrUnknown(data['local_path']!, _localPathMeta),
+      );
+    }
+    if (data.containsKey('content_type')) {
+      context.handle(
+        _contentTypeMeta,
+        contentType.isAcceptableOrUnknown(
+          data['content_type']!,
+          _contentTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('file_size')) {
+      context.handle(
+        _fileSizeMeta,
+        fileSize.isAcceptableOrUnknown(data['file_size']!, _fileSizeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileSizeMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('storage_path')) {
+      context.handle(
+        _storagePathMeta,
+        storagePath.isAcceptableOrUnknown(
+          data['storage_path']!,
+          _storagePathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  JobEvidenceRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return JobEvidenceRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      ownerUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_user_id'],
+      )!,
+      jobId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}job_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      localPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_path'],
+      ),
+      contentType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_type'],
+      ),
+      fileSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}file_size'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      storagePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}storage_path'],
+      ),
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+    );
+  }
+
+  @override
+  $JobEvidenceItemsTable createAlias(String alias) {
+    return $JobEvidenceItemsTable(attachedDatabase, alias);
+  }
+}
+
+class JobEvidenceRecord extends DataClass
+    implements Insertable<JobEvidenceRecord> {
+  final String id;
+  final String ownerUserId;
+  final String jobId;
+  final String kind;
+  final String? note;
+  final String? localPath;
+  final String? contentType;
+  final int fileSize;
+  final String status;
+  final DateTime createdAt;
+  final String? storagePath;
+  final String? lastError;
+  const JobEvidenceRecord({
+    required this.id,
+    required this.ownerUserId,
+    required this.jobId,
+    required this.kind,
+    this.note,
+    this.localPath,
+    this.contentType,
+    required this.fileSize,
+    required this.status,
+    required this.createdAt,
+    this.storagePath,
+    this.lastError,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['owner_user_id'] = Variable<String>(ownerUserId);
+    map['job_id'] = Variable<String>(jobId);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || localPath != null) {
+      map['local_path'] = Variable<String>(localPath);
+    }
+    if (!nullToAbsent || contentType != null) {
+      map['content_type'] = Variable<String>(contentType);
+    }
+    map['file_size'] = Variable<int>(fileSize);
+    map['status'] = Variable<String>(status);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || storagePath != null) {
+      map['storage_path'] = Variable<String>(storagePath);
+    }
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    return map;
+  }
+
+  JobEvidenceItemsCompanion toCompanion(bool nullToAbsent) {
+    return JobEvidenceItemsCompanion(
+      id: Value(id),
+      ownerUserId: Value(ownerUserId),
+      jobId: Value(jobId),
+      kind: Value(kind),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      localPath: localPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localPath),
+      contentType: contentType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contentType),
+      fileSize: Value(fileSize),
+      status: Value(status),
+      createdAt: Value(createdAt),
+      storagePath: storagePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(storagePath),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+    );
+  }
+
+  factory JobEvidenceRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return JobEvidenceRecord(
+      id: serializer.fromJson<String>(json['id']),
+      ownerUserId: serializer.fromJson<String>(json['ownerUserId']),
+      jobId: serializer.fromJson<String>(json['jobId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      note: serializer.fromJson<String?>(json['note']),
+      localPath: serializer.fromJson<String?>(json['localPath']),
+      contentType: serializer.fromJson<String?>(json['contentType']),
+      fileSize: serializer.fromJson<int>(json['fileSize']),
+      status: serializer.fromJson<String>(json['status']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      storagePath: serializer.fromJson<String?>(json['storagePath']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'ownerUserId': serializer.toJson<String>(ownerUserId),
+      'jobId': serializer.toJson<String>(jobId),
+      'kind': serializer.toJson<String>(kind),
+      'note': serializer.toJson<String?>(note),
+      'localPath': serializer.toJson<String?>(localPath),
+      'contentType': serializer.toJson<String?>(contentType),
+      'fileSize': serializer.toJson<int>(fileSize),
+      'status': serializer.toJson<String>(status),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'storagePath': serializer.toJson<String?>(storagePath),
+      'lastError': serializer.toJson<String?>(lastError),
+    };
+  }
+
+  JobEvidenceRecord copyWith({
+    String? id,
+    String? ownerUserId,
+    String? jobId,
+    String? kind,
+    Value<String?> note = const Value.absent(),
+    Value<String?> localPath = const Value.absent(),
+    Value<String?> contentType = const Value.absent(),
+    int? fileSize,
+    String? status,
+    DateTime? createdAt,
+    Value<String?> storagePath = const Value.absent(),
+    Value<String?> lastError = const Value.absent(),
+  }) => JobEvidenceRecord(
+    id: id ?? this.id,
+    ownerUserId: ownerUserId ?? this.ownerUserId,
+    jobId: jobId ?? this.jobId,
+    kind: kind ?? this.kind,
+    note: note.present ? note.value : this.note,
+    localPath: localPath.present ? localPath.value : this.localPath,
+    contentType: contentType.present ? contentType.value : this.contentType,
+    fileSize: fileSize ?? this.fileSize,
+    status: status ?? this.status,
+    createdAt: createdAt ?? this.createdAt,
+    storagePath: storagePath.present ? storagePath.value : this.storagePath,
+    lastError: lastError.present ? lastError.value : this.lastError,
+  );
+  JobEvidenceRecord copyWithCompanion(JobEvidenceItemsCompanion data) {
+    return JobEvidenceRecord(
+      id: data.id.present ? data.id.value : this.id,
+      ownerUserId: data.ownerUserId.present
+          ? data.ownerUserId.value
+          : this.ownerUserId,
+      jobId: data.jobId.present ? data.jobId.value : this.jobId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      note: data.note.present ? data.note.value : this.note,
+      localPath: data.localPath.present ? data.localPath.value : this.localPath,
+      contentType: data.contentType.present
+          ? data.contentType.value
+          : this.contentType,
+      fileSize: data.fileSize.present ? data.fileSize.value : this.fileSize,
+      status: data.status.present ? data.status.value : this.status,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      storagePath: data.storagePath.present
+          ? data.storagePath.value
+          : this.storagePath,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JobEvidenceRecord(')
+          ..write('id: $id, ')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('jobId: $jobId, ')
+          ..write('kind: $kind, ')
+          ..write('note: $note, ')
+          ..write('localPath: $localPath, ')
+          ..write('contentType: $contentType, ')
+          ..write('fileSize: $fileSize, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('storagePath: $storagePath, ')
+          ..write('lastError: $lastError')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    ownerUserId,
+    jobId,
+    kind,
+    note,
+    localPath,
+    contentType,
+    fileSize,
+    status,
+    createdAt,
+    storagePath,
+    lastError,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is JobEvidenceRecord &&
+          other.id == this.id &&
+          other.ownerUserId == this.ownerUserId &&
+          other.jobId == this.jobId &&
+          other.kind == this.kind &&
+          other.note == this.note &&
+          other.localPath == this.localPath &&
+          other.contentType == this.contentType &&
+          other.fileSize == this.fileSize &&
+          other.status == this.status &&
+          other.createdAt == this.createdAt &&
+          other.storagePath == this.storagePath &&
+          other.lastError == this.lastError);
+}
+
+class JobEvidenceItemsCompanion extends UpdateCompanion<JobEvidenceRecord> {
+  final Value<String> id;
+  final Value<String> ownerUserId;
+  final Value<String> jobId;
+  final Value<String> kind;
+  final Value<String?> note;
+  final Value<String?> localPath;
+  final Value<String?> contentType;
+  final Value<int> fileSize;
+  final Value<String> status;
+  final Value<DateTime> createdAt;
+  final Value<String?> storagePath;
+  final Value<String?> lastError;
+  final Value<int> rowid;
+  const JobEvidenceItemsCompanion({
+    this.id = const Value.absent(),
+    this.ownerUserId = const Value.absent(),
+    this.jobId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.note = const Value.absent(),
+    this.localPath = const Value.absent(),
+    this.contentType = const Value.absent(),
+    this.fileSize = const Value.absent(),
+    this.status = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.storagePath = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  JobEvidenceItemsCompanion.insert({
+    required String id,
+    required String ownerUserId,
+    required String jobId,
+    required String kind,
+    this.note = const Value.absent(),
+    this.localPath = const Value.absent(),
+    this.contentType = const Value.absent(),
+    required int fileSize,
+    this.status = const Value.absent(),
+    required DateTime createdAt,
+    this.storagePath = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       ownerUserId = Value(ownerUserId),
+       jobId = Value(jobId),
+       kind = Value(kind),
+       fileSize = Value(fileSize),
+       createdAt = Value(createdAt);
+  static Insertable<JobEvidenceRecord> custom({
+    Expression<String>? id,
+    Expression<String>? ownerUserId,
+    Expression<String>? jobId,
+    Expression<String>? kind,
+    Expression<String>? note,
+    Expression<String>? localPath,
+    Expression<String>? contentType,
+    Expression<int>? fileSize,
+    Expression<String>? status,
+    Expression<DateTime>? createdAt,
+    Expression<String>? storagePath,
+    Expression<String>? lastError,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ownerUserId != null) 'owner_user_id': ownerUserId,
+      if (jobId != null) 'job_id': jobId,
+      if (kind != null) 'kind': kind,
+      if (note != null) 'note': note,
+      if (localPath != null) 'local_path': localPath,
+      if (contentType != null) 'content_type': contentType,
+      if (fileSize != null) 'file_size': fileSize,
+      if (status != null) 'status': status,
+      if (createdAt != null) 'created_at': createdAt,
+      if (storagePath != null) 'storage_path': storagePath,
+      if (lastError != null) 'last_error': lastError,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  JobEvidenceItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? ownerUserId,
+    Value<String>? jobId,
+    Value<String>? kind,
+    Value<String?>? note,
+    Value<String?>? localPath,
+    Value<String?>? contentType,
+    Value<int>? fileSize,
+    Value<String>? status,
+    Value<DateTime>? createdAt,
+    Value<String?>? storagePath,
+    Value<String?>? lastError,
+    Value<int>? rowid,
+  }) {
+    return JobEvidenceItemsCompanion(
+      id: id ?? this.id,
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      jobId: jobId ?? this.jobId,
+      kind: kind ?? this.kind,
+      note: note ?? this.note,
+      localPath: localPath ?? this.localPath,
+      contentType: contentType ?? this.contentType,
+      fileSize: fileSize ?? this.fileSize,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      storagePath: storagePath ?? this.storagePath,
+      lastError: lastError ?? this.lastError,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (ownerUserId.present) {
+      map['owner_user_id'] = Variable<String>(ownerUserId.value);
+    }
+    if (jobId.present) {
+      map['job_id'] = Variable<String>(jobId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (localPath.present) {
+      map['local_path'] = Variable<String>(localPath.value);
+    }
+    if (contentType.present) {
+      map['content_type'] = Variable<String>(contentType.value);
+    }
+    if (fileSize.present) {
+      map['file_size'] = Variable<int>(fileSize.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (storagePath.present) {
+      map['storage_path'] = Variable<String>(storagePath.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JobEvidenceItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('jobId: $jobId, ')
+          ..write('kind: $kind, ')
+          ..write('note: $note, ')
+          ..write('localPath: $localPath, ')
+          ..write('contentType: $contentType, ')
+          ..write('fileSize: $fileSize, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('storagePath: $storagePath, ')
+          ..write('lastError: $lastError, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $JobsTable jobs = $JobsTable(this);
   late final $ChecklistItemsTable checklistItems = $ChecklistItemsTable(this);
   late final $SyncOperationsTable syncOperations = $SyncOperationsTable(this);
+  late final $JobEvidenceItemsTable jobEvidenceItems = $JobEvidenceItemsTable(
+    this,
+  );
   late final Index syncOperationsOwnerJob = Index(
     'sync_operations_owner_job',
     'CREATE UNIQUE INDEX sync_operations_owner_job ON sync_operations (owner_user_id, job_id)',
+  );
+  late final Index jobEvidenceOwnerJobCreated = Index(
+    'job_evidence_owner_job_created',
+    'CREATE INDEX job_evidence_owner_job_created ON job_evidence_items (owner_user_id, job_id, created_at)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -1795,7 +2518,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     jobs,
     checklistItems,
     syncOperations,
+    jobEvidenceItems,
     syncOperationsOwnerJob,
+    jobEvidenceOwnerJobCreated,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -1805,6 +2530,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('checklist_items', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'jobs',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('job_evidence_items', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -1861,6 +2593,26 @@ final class $$JobsTableReferences
     ).filter((f) => f.jobId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_checklistItemsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$JobEvidenceItemsTable, List<JobEvidenceRecord>>
+  _jobEvidenceItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.jobEvidenceItems,
+    aliasName: 'jobs__id__job_evidence_items__job_id',
+  );
+
+  $$JobEvidenceItemsTableProcessedTableManager get jobEvidenceItemsRefs {
+    final manager = $$JobEvidenceItemsTableTableManager(
+      $_db,
+      $_db.jobEvidenceItems,
+    ).filter((f) => f.jobId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _jobEvidenceItemsRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -1956,6 +2708,31 @@ class $$JobsTableFilterComposer extends Composer<_$AppDatabase, $JobsTable> {
           }) => $$ChecklistItemsTableFilterComposer(
             $db: $db,
             $table: $db.checklistItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> jobEvidenceItemsRefs(
+    Expression<bool> Function($$JobEvidenceItemsTableFilterComposer f) f,
+  ) {
+    final $$JobEvidenceItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.jobEvidenceItems,
+      getReferencedColumn: (t) => t.jobId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JobEvidenceItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.jobEvidenceItems,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2130,6 +2907,31 @@ class $$JobsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> jobEvidenceItemsRefs<T extends Object>(
+    Expression<T> Function($$JobEvidenceItemsTableAnnotationComposer a) f,
+  ) {
+    final $$JobEvidenceItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.jobEvidenceItems,
+      getReferencedColumn: (t) => t.jobId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JobEvidenceItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.jobEvidenceItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$JobsTableTableManager
@@ -2145,7 +2947,10 @@ class $$JobsTableTableManager
           $$JobsTableUpdateCompanionBuilder,
           (JobRecord, $$JobsTableReferences),
           JobRecord,
-          PrefetchHooks Function({bool checklistItemsRefs})
+          PrefetchHooks Function({
+            bool checklistItemsRefs,
+            bool jobEvidenceItemsRefs,
+          })
         > {
   $$JobsTableTableManager(_$AppDatabase db, $JobsTable table)
     : super(
@@ -2230,38 +3035,59 @@ class $$JobsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({checklistItemsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (checklistItemsRefs) db.checklistItems,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (checklistItemsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      JobRecord,
-                      $JobsTable,
-                      ChecklistRecord,
-                      $ChecklistItemsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$JobsTableReferences
-                          ._checklistItemsRefsTable(db),
-                      managerFromTypedResult: (p0) => $$JobsTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).checklistItemsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'job_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({checklistItemsRefs = false, jobEvidenceItemsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (checklistItemsRefs) db.checklistItems,
+                    if (jobEvidenceItemsRefs) db.jobEvidenceItems,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (checklistItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          JobRecord,
+                          $JobsTable,
+                          ChecklistRecord,
+                          $ChecklistItemsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$JobsTableReferences
+                              ._checklistItemsRefsTable(db),
+                          managerFromTypedResult: (p0) => $$JobsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).checklistItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'job_id',
+                          typedResults: items,
+                        ),
+                      if (jobEvidenceItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          JobRecord,
+                          $JobsTable,
+                          JobEvidenceRecord,
+                          $JobEvidenceItemsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$JobsTableReferences
+                              ._jobEvidenceItemsRefsTable(db),
+                          managerFromTypedResult: (p0) => $$JobsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).jobEvidenceItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'job_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -2278,7 +3104,10 @@ typedef $$JobsTableProcessedTableManager =
       $$JobsTableUpdateCompanionBuilder,
       (JobRecord, $$JobsTableReferences),
       JobRecord,
-      PrefetchHooks Function({bool checklistItemsRefs})
+      PrefetchHooks Function({
+        bool checklistItemsRefs,
+        bool jobEvidenceItemsRefs,
+      })
     >;
 typedef $$ChecklistItemsTableCreateCompanionBuilder =
     ChecklistItemsCompanion Function({
@@ -2927,6 +3756,475 @@ typedef $$SyncOperationsTableProcessedTableManager =
       SyncOperationRecord,
       PrefetchHooks Function()
     >;
+typedef $$JobEvidenceItemsTableCreateCompanionBuilder =
+    JobEvidenceItemsCompanion Function({
+      required String id,
+      required String ownerUserId,
+      required String jobId,
+      required String kind,
+      Value<String?> note,
+      Value<String?> localPath,
+      Value<String?> contentType,
+      required int fileSize,
+      Value<String> status,
+      required DateTime createdAt,
+      Value<String?> storagePath,
+      Value<String?> lastError,
+      Value<int> rowid,
+    });
+typedef $$JobEvidenceItemsTableUpdateCompanionBuilder =
+    JobEvidenceItemsCompanion Function({
+      Value<String> id,
+      Value<String> ownerUserId,
+      Value<String> jobId,
+      Value<String> kind,
+      Value<String?> note,
+      Value<String?> localPath,
+      Value<String?> contentType,
+      Value<int> fileSize,
+      Value<String> status,
+      Value<DateTime> createdAt,
+      Value<String?> storagePath,
+      Value<String?> lastError,
+      Value<int> rowid,
+    });
+
+final class $$JobEvidenceItemsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $JobEvidenceItemsTable,
+          JobEvidenceRecord
+        > {
+  $$JobEvidenceItemsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $JobsTable _jobIdTable(_$AppDatabase db) =>
+      db.jobs.createAlias('job_evidence_items__job_id__jobs__id');
+
+  $$JobsTableProcessedTableManager get jobId {
+    final $_column = $_itemColumn<String>('job_id')!;
+
+    final manager = $$JobsTableTableManager(
+      $_db,
+      $_db.jobs,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_jobIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$JobEvidenceItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $JobEvidenceItemsTable> {
+  $$JobEvidenceItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localPath => $composableBuilder(
+    column: $table.localPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contentType => $composableBuilder(
+    column: $table.contentType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fileSize => $composableBuilder(
+    column: $table.fileSize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get storagePath => $composableBuilder(
+    column: $table.storagePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$JobsTableFilterComposer get jobId {
+    final $$JobsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.jobId,
+      referencedTable: $db.jobs,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JobsTableFilterComposer(
+            $db: $db,
+            $table: $db.jobs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JobEvidenceItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $JobEvidenceItemsTable> {
+  $$JobEvidenceItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localPath => $composableBuilder(
+    column: $table.localPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contentType => $composableBuilder(
+    column: $table.contentType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fileSize => $composableBuilder(
+    column: $table.fileSize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get storagePath => $composableBuilder(
+    column: $table.storagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$JobsTableOrderingComposer get jobId {
+    final $$JobsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.jobId,
+      referencedTable: $db.jobs,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JobsTableOrderingComposer(
+            $db: $db,
+            $table: $db.jobs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JobEvidenceItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $JobEvidenceItemsTable> {
+  $$JobEvidenceItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get localPath =>
+      $composableBuilder(column: $table.localPath, builder: (column) => column);
+
+  GeneratedColumn<String> get contentType => $composableBuilder(
+    column: $table.contentType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get fileSize =>
+      $composableBuilder(column: $table.fileSize, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get storagePath => $composableBuilder(
+    column: $table.storagePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  $$JobsTableAnnotationComposer get jobId {
+    final $$JobsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.jobId,
+      referencedTable: $db.jobs,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JobsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.jobs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JobEvidenceItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $JobEvidenceItemsTable,
+          JobEvidenceRecord,
+          $$JobEvidenceItemsTableFilterComposer,
+          $$JobEvidenceItemsTableOrderingComposer,
+          $$JobEvidenceItemsTableAnnotationComposer,
+          $$JobEvidenceItemsTableCreateCompanionBuilder,
+          $$JobEvidenceItemsTableUpdateCompanionBuilder,
+          (JobEvidenceRecord, $$JobEvidenceItemsTableReferences),
+          JobEvidenceRecord,
+          PrefetchHooks Function({bool jobId})
+        > {
+  $$JobEvidenceItemsTableTableManager(
+    _$AppDatabase db,
+    $JobEvidenceItemsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$JobEvidenceItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$JobEvidenceItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$JobEvidenceItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> ownerUserId = const Value.absent(),
+                Value<String> jobId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<String?> localPath = const Value.absent(),
+                Value<String?> contentType = const Value.absent(),
+                Value<int> fileSize = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> storagePath = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JobEvidenceItemsCompanion(
+                id: id,
+                ownerUserId: ownerUserId,
+                jobId: jobId,
+                kind: kind,
+                note: note,
+                localPath: localPath,
+                contentType: contentType,
+                fileSize: fileSize,
+                status: status,
+                createdAt: createdAt,
+                storagePath: storagePath,
+                lastError: lastError,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String ownerUserId,
+                required String jobId,
+                required String kind,
+                Value<String?> note = const Value.absent(),
+                Value<String?> localPath = const Value.absent(),
+                Value<String?> contentType = const Value.absent(),
+                required int fileSize,
+                Value<String> status = const Value.absent(),
+                required DateTime createdAt,
+                Value<String?> storagePath = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JobEvidenceItemsCompanion.insert(
+                id: id,
+                ownerUserId: ownerUserId,
+                jobId: jobId,
+                kind: kind,
+                note: note,
+                localPath: localPath,
+                contentType: contentType,
+                fileSize: fileSize,
+                status: status,
+                createdAt: createdAt,
+                storagePath: storagePath,
+                lastError: lastError,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$JobEvidenceItemsTable, JobEvidenceRecord>(table),
+                  $$JobEvidenceItemsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({jobId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (jobId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.jobId,
+                                referencedTable:
+                                    $$JobEvidenceItemsTableReferences
+                                        ._jobIdTable(db),
+                                referencedColumn:
+                                    $$JobEvidenceItemsTableReferences
+                                        ._jobIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$JobEvidenceItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $JobEvidenceItemsTable,
+      JobEvidenceRecord,
+      $$JobEvidenceItemsTableFilterComposer,
+      $$JobEvidenceItemsTableOrderingComposer,
+      $$JobEvidenceItemsTableAnnotationComposer,
+      $$JobEvidenceItemsTableCreateCompanionBuilder,
+      $$JobEvidenceItemsTableUpdateCompanionBuilder,
+      (JobEvidenceRecord, $$JobEvidenceItemsTableReferences),
+      JobEvidenceRecord,
+      PrefetchHooks Function({bool jobId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2936,4 +4234,6 @@ class $AppDatabaseManager {
       $$ChecklistItemsTableTableManager(_db, _db.checklistItems);
   $$SyncOperationsTableTableManager get syncOperations =>
       $$SyncOperationsTableTableManager(_db, _db.syncOperations);
+  $$JobEvidenceItemsTableTableManager get jobEvidenceItems =>
+      $$JobEvidenceItemsTableTableManager(_db, _db.jobEvidenceItems);
 }

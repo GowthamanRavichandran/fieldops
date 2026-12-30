@@ -59,13 +59,37 @@ class SyncOperations extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Jobs, ChecklistItems, SyncOperations])
+@DataClassName('JobEvidenceRecord')
+@TableIndex(
+  name: 'job_evidence_owner_job_created',
+  columns: {#ownerUserId, #jobId, #createdAt},
+)
+class JobEvidenceItems extends Table {
+  TextColumn get id => text()();
+  TextColumn get ownerUserId => text()();
+  TextColumn get jobId =>
+      text().references(Jobs, #id, onDelete: KeyAction.cascade)();
+  TextColumn get kind => text()();
+  TextColumn get note => text().nullable()();
+  TextColumn get localPath => text().nullable()();
+  TextColumn get contentType => text().nullable()();
+  IntColumn get fileSize => integer()();
+  TextColumn get status => text().withDefault(const Constant('queued'))();
+  DateTimeColumn get createdAt => dateTime()();
+  TextColumn get storagePath => text().nullable()();
+  TextColumn get lastError => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [Jobs, ChecklistItems, SyncOperations, JobEvidenceItems])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'fieldops'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -88,6 +112,9 @@ class AppDatabase extends _$AppDatabase {
         await migrator.addColumn(jobs, jobs.ownerUserId);
         await migrator.addColumn(jobs, jobs.remoteRevision);
         await migrator.createTable(syncOperations);
+      }
+      if (from < 4) {
+        await migrator.createTable(jobEvidenceItems);
       }
     },
     beforeOpen: (_) async {

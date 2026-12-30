@@ -42,6 +42,28 @@ void main() {
     expect(find.text('Start job'), findsOneWidget);
   });
 
+  testWidgets('saves an offline technician note from job details', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      FieldOpsApp(jobRepository: LocalJobRepository(database: database)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Northstar Dental'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Job evidence'));
+    await tester.enterText(
+      find.byType(TextField),
+      'Replaced the intake filter.',
+    );
+    await tester.tap(find.text('Save note'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Replaced the intake filter.'), findsOneWidget);
+    expect(find.text('Saved on this device'), findsOneWidget);
+  });
+
   testWidgets('starts and completes a job after required checks', (
     tester,
   ) async {

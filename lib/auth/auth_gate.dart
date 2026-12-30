@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bloc/job_bloc.dart';
+import '../bloc/job_evidence_bloc.dart';
+import '../data/job_evidence.dart';
 import '../data/job_repository.dart';
 import '../screens/jobs_screen.dart';
 import 'auth_bloc.dart';
@@ -65,8 +67,18 @@ class JobWorkspace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => JobBloc(repository)..add(const JobsRequested()),
+    final evidenceRepository = repository;
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => JobBloc(repository)..add(const JobsRequested()),
+        ),
+        if (evidenceRepository is JobEvidenceRepository)
+          BlocProvider(
+            create: (_) =>
+                JobEvidenceBloc(evidenceRepository as JobEvidenceRepository),
+          ),
+      ],
       child: JobsScreen(onSignOut: onSignOut),
     );
   }

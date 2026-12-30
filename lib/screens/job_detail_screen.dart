@@ -1,7 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../bloc/job_bloc.dart';
+import '../bloc/job_evidence_bloc.dart';
+import '../data/job_evidence.dart';
 import '../models/job.dart';
 
 class JobDetailScreen extends StatelessWidget {
@@ -109,6 +114,8 @@ class JobDetailScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
+                  _JobEvidenceSection(jobId: job.id),
+                  const SizedBox(height: 20),
                   _LocalSaveStatus(isPending: job.hasPendingChanges),
                 ],
               ),
@@ -127,6 +134,250 @@ class JobDetailScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _JobEvidenceSection extends StatefulWidget {
+  const _JobEvidenceSection({required this.jobId});
+
+  final String jobId;
+
+  @override
+  State<_JobEvidenceSection> createState() => _JobEvidenceSectionState();
+}
+
+class _JobEvidenceSectionState extends State<_JobEvidenceSection> {
+  final _noteController = TextEditingController();
+  final _imagePicker = ImagePicker();
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<JobEvidenceBloc>().add(JobEvidenceRequested(widget.jobId));
+  }
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<JobEvidenceBloc, JobEvidenceState>(
+      builder: (context, state) {
+        final bloc = context.read<JobEvidenceBloc>();
+        final canRetry =
+            bloc.canSyncEvidence &&
+            state.items.any(
+              (item) => item.status != EvidenceSyncStatus.uploaded,
+            );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Job evidence', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 5),
+            Text(
+              'Add a work note or a photo. Evidence is kept on this device until it syncs.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _noteController,
+              maxLength: 2000,
+              minLines: 2,
+              maxLines: 4,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Technician note',
+                hintText: 'Describe the work completed or a follow-up needed',
+                border: OutlineInputBorder(),
+                alignLabelWithHint: true,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: state.isSaving ? null : _saveNote,
+                  icon: const Icon(Icons.note_add_outlined),
+                  label: const Text('Save note'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: state.isSaving ? null : _pickPhoto,
+                  icon: const Icon(Icons.add_a_photo_outlined),
+                  label: const Text('Add photo'),
+                ),
+                if (canRetry)
+                  TextButton.icon(
+                    onPressed: state.isSaving
+                        ? null
+                        : () =>
+                              bloc.add(JobEvidenceRetryRequested(widget.jobId)),
+                    icon: const Icon(Icons.sync),
+                    label: const Text('Retry uploads'),
+                  ),
+              ],
+            ),
+            if (state.errorMessage != null) ...[
+              const SizedBox(height: 8),
+              _EvidenceError(message: state.errorMessage!),
+            ],
+            if (state.isLoading && state.items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (state.items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Text('No notes or photos added yet.'),
+              )
+            else ...[
+              const SizedBox(height: 10),
+              for (final item in state.items) _EvidenceTile(item: item),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  void _saveNote() {
+    final note = _noteController.text.trim();
+    if (note.isEmpty) return;
+    context.read<JobEvidenceBloc>().add(JobNoteAdded(widget.jobId, note));
+    _noteController.clear();
+  }
+
+  Future<void> _pickPhoto() async {
+    try {
+      final file = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 2048,
+        maxHeight: 2048,
+        imageQuality: 85,
+      );
+      if (file == null || !mounted) return;
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      context.read<JobEvidenceBloc>().add(
+        JobPhotoAdded(
+          widget.jobId,
+          bytes: bytes,
+          declaredContentType: file.mimeType,
+        ),
+      );
+    } on Exception {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the photo library.')),
+      );
+    }
+  }
+}
+
+class _EvidenceTile extends StatelessWidget {
+  const _EvidenceTile({required this.item});
+
+  final JobEvidence item;
+
+  @override
+  Widget build(BuildContext context) {
+    final statusLabel = switch (item.status) {
+      EvidenceSyncStatus.queued => 'Saved on this device',
+      EvidenceSyncStatus.uploaded => 'Uploaded securely',
+      EvidenceSyncStatus.failed => 'Upload failed · saved on this device',
+    };
+    final statusIcon = switch (item.status) {
+      EvidenceSyncStatus.queued => Icons.cloud_upload_outlined,
+      EvidenceSyncStatus.uploaded => Icons.cloud_done_outlined,
+      EvidenceSyncStatus.failed => Icons.cloud_off_outlined,
+    };
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (item.kind == EvidenceKind.photo)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(9),
+                child: SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: item.localPath == null
+                      ? const Icon(
+                          Icons.image_outlined,
+                          color: Color(0xFF73817B),
+                        )
+                      : Image.file(
+                          File(item.localPath!),
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Icon(
+                            Icons.broken_image_outlined,
+                            color: Color(0xFF73817B),
+                          ),
+                        ),
+                ),
+              )
+            else
+              const Icon(
+                Icons.sticky_note_2_outlined,
+                color: Color(0xFF397564),
+              ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (item.note case final note?)
+                    Text(note, style: Theme.of(context).textTheme.bodyMedium)
+                  else
+                    Text(
+                      'Photo evidence',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Icon(
+                        statusIcon,
+                        size: 15,
+                        color: const Color(0xFF397564),
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          statusLabel,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EvidenceError extends StatelessWidget {
+  const _EvidenceError({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: Text(message, style: const TextStyle(color: Color(0xFF9A3D33))),
     );
   }
 }

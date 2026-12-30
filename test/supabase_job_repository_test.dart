@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:fieldops_flutter/data/app_database.dart';
 import 'package:fieldops_flutter/data/job_repository.dart';
+import 'package:fieldops_flutter/data/job_evidence.dart';
 import 'package:fieldops_flutter/data/job_sync_api.dart';
 import 'package:fieldops_flutter/data/supabase_job_repository.dart';
 import 'package:fieldops_flutter/models/job.dart';
@@ -8,6 +9,37 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
+  test('retries failed evidence uploads using the same evidence ID', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final evidenceApi = _FakeEvidenceSyncApi()
+      ..error = Exception('Temporary upload failure');
+    final repository = SupabaseJobRepository(
+      SupabaseClient('http://localhost:54321', 'test-key'),
+      database: database,
+      syncApi: _FakeJobSyncApi(),
+      evidenceSyncApi: evidenceApi,
+      ownerUserIdResolver: () => 'user-1',
+    );
+    final job = _job();
+    await repository.saveJobs([job]);
+    final note = await repository.addNoteEvidence(job.id, 'Replaced filter');
+
+    await repository.synchronizeEvidence();
+    final failed = (await repository.evidenceForJob(job.id)).single;
+    expect(failed.status, EvidenceSyncStatus.failed);
+    expect(failed.lastError, contains('Temporary upload failure'));
+
+    evidenceApi.error = null;
+    await repository.synchronizeEvidence();
+    final uploaded = (await repository.evidenceForJob(job.id)).single;
+
+    expect(evidenceApi.ids, [note.id, note.id]);
+    expect(uploaded.status, EvidenceSyncStatus.uploaded);
+    expect(uploaded.lastError, isNull);
+    expect(await repository.pendingEvidence(), isEmpty);
+  });
+
   test(
     'retains failed operations and retries with the same operation id',
     () async {
@@ -146,6 +178,20 @@ class _FakeJobSyncApi implements JobSyncApi {
     appliedOperationIds.add(operation.id);
     if (applyError case final error?) throw error;
     return result;
+  }
+}
+
+class _FakeEvidenceSyncApi implements JobEvidenceSyncApi {
+  Object? error;
+  final List<String> ids = [];
+
+  @override
+  Future<String?> sync(JobEvidence evidence) async {
+    ids.add(evidence.id);
+    if (error case final caught?) throw caught;
+    return evidence.kind == EvidenceKind.photo
+        ? '${evidence.ownerUserId}/${evidence.id}.jpg'
+        : null;
   }
 }
 

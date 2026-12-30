@@ -1,10 +1,14 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/job.dart';
 import 'app_database.dart';
+import 'evidence_photo_validator.dart';
+import 'job_evidence.dart';
 
 abstract interface class JobRepository {
   Future<List<Job>> loadJobs();
@@ -63,16 +67,19 @@ class QueuedJobOperation {
   Job get job => Job.fromJson(jsonDecode(payload) as Map<String, dynamic>);
 }
 
-class LocalJobRepository implements JobRepository {
+class LocalJobRepository implements JobRepository, JobEvidenceRepository {
   LocalJobRepository({
     AppDatabase? database,
     String ownerUserId = 'demo',
     String Function()? ownerUserIdResolver,
+    Directory? evidenceDirectory,
   }) : _database = database ?? AppDatabase(),
-       _ownerUserIdResolver = ownerUserIdResolver ?? (() => ownerUserId);
+       _ownerUserIdResolver = ownerUserIdResolver ?? (() => ownerUserId),
+       _evidenceDirectoryOverride = evidenceDirectory;
 
   final AppDatabase _database;
   final String Function() _ownerUserIdResolver;
+  final Directory? _evidenceDirectoryOverride;
   static const _uuid = Uuid();
 
   String get ownerUserId => _ownerUserIdResolver();
@@ -151,6 +158,181 @@ class LocalJobRepository implements JobRepository {
 
   Future<List<QueuedJobOperation>> conflictedOperations() =>
       _loadOperations(state: 'conflict');
+
+  @override
+  Future<List<JobEvidence>> evidenceForJob(String jobId) async {
+    await _requireOwnedJob(jobId);
+    final rows =
+        await (_database.select(_database.jobEvidenceItems)
+              ..where(
+                (row) =>
+                    row.jobId.equals(jobId) &
+                    row.ownerUserId.equals(ownerUserId),
+              )
+              ..orderBy([(row) => OrderingTerm.asc(row.createdAt)]))
+            .get();
+    return rows.map(_toEvidence).toList();
+  }
+
+  @override
+  Future<JobEvidence> addNoteEvidence(String jobId, String note) async {
+    await _requireOwnedJob(jobId);
+    final trimmedNote = note.trim();
+    if (trimmedNote.isEmpty || trimmedNote.length > 2000) {
+      throw const FormatException('Notes must contain 1 to 2000 characters.');
+    }
+
+    final evidence = JobEvidence(
+      id: _uuid.v4(),
+      ownerUserId: ownerUserId,
+      jobId: jobId,
+      kind: EvidenceKind.note,
+      note: trimmedNote,
+      fileSize: 0,
+      status: EvidenceSyncStatus.queued,
+      createdAt: DateTime.now(),
+    );
+    await _database
+        .into(_database.jobEvidenceItems)
+        .insert(_toCompanion(evidence));
+    return evidence;
+  }
+
+  @override
+  Future<JobEvidence> addPhotoEvidence(
+    String jobId, {
+    required List<int> bytes,
+    String? declaredContentType,
+  }) async {
+    await _requireOwnedJob(jobId);
+    final content = Uint8List.fromList(bytes);
+    final contentType = EvidencePhotoValidator.validate(
+      content,
+      declaredContentType: declaredContentType,
+    );
+    final extension = switch (contentType) {
+      'image/jpeg' => 'jpg',
+      'image/png' => 'png',
+      'image/webp' => 'webp',
+      _ => throw StateError('Validated evidence type is unsupported.'),
+    };
+    final evidenceId = _uuid.v4();
+    final directory = await _getEvidenceDirectory();
+    await directory.create(recursive: true);
+    final file = File('${directory.path}/$evidenceId.$extension');
+
+    final evidence = JobEvidence(
+      id: evidenceId,
+      ownerUserId: ownerUserId,
+      jobId: jobId,
+      kind: EvidenceKind.photo,
+      localPath: file.path,
+      contentType: contentType,
+      fileSize: content.length,
+      status: EvidenceSyncStatus.queued,
+      createdAt: DateTime.now(),
+    );
+    try {
+      await file.writeAsBytes(content, flush: true);
+      await _database
+          .into(_database.jobEvidenceItems)
+          .insert(_toCompanion(evidence));
+    } on Object {
+      if (await file.exists()) await file.delete();
+      rethrow;
+    }
+    return evidence;
+  }
+
+  @override
+  Future<List<JobEvidence>> pendingEvidence() async {
+    final rows =
+        await (_database.select(_database.jobEvidenceItems)
+              ..where(
+                (row) =>
+                    row.ownerUserId.equals(ownerUserId) &
+                    row.status.isNotValue(EvidenceSyncStatus.uploaded.name),
+              )
+              ..orderBy([(row) => OrderingTerm.asc(row.createdAt)]))
+            .get();
+    return rows.map(_toEvidence).toList();
+  }
+
+  @override
+  Future<void> markEvidenceUploaded(String id, {String? storagePath}) async {
+    await (_database.update(_database.jobEvidenceItems)..where(
+          (row) => row.id.equals(id) & row.ownerUserId.equals(ownerUserId),
+        ))
+        .write(
+          JobEvidenceItemsCompanion(
+            status: Value(EvidenceSyncStatus.uploaded.name),
+            storagePath: Value(storagePath),
+            lastError: const Value(null),
+          ),
+        );
+  }
+
+  @override
+  Future<void> markEvidenceFailed(String id, String error) async {
+    await (_database.update(_database.jobEvidenceItems)..where(
+          (row) => row.id.equals(id) & row.ownerUserId.equals(ownerUserId),
+        ))
+        .write(
+          JobEvidenceItemsCompanion(
+            status: Value(EvidenceSyncStatus.failed.name),
+            lastError: Value(error),
+          ),
+        );
+  }
+
+  Future<void> _requireOwnedJob(String jobId) async {
+    final row =
+        await (_database.select(_database.jobs)..where(
+              (job) =>
+                  job.id.equals(jobId) & job.ownerUserId.equals(ownerUserId),
+            ))
+            .getSingleOrNull();
+    if (row == null) {
+      throw StateError('This job is unavailable for the active account.');
+    }
+  }
+
+  Future<Directory> _getEvidenceDirectory() async {
+    if (_evidenceDirectoryOverride case final directory?) return directory;
+    final documentsDirectory = await getApplicationDocumentsDirectory();
+    return Directory('${documentsDirectory.path}/fieldops_evidence');
+  }
+
+  JobEvidence _toEvidence(JobEvidenceRecord row) => JobEvidence(
+    id: row.id,
+    ownerUserId: row.ownerUserId,
+    jobId: row.jobId,
+    kind: EvidenceKind.values.byName(row.kind),
+    note: row.note,
+    localPath: row.localPath,
+    contentType: row.contentType,
+    fileSize: row.fileSize,
+    status: EvidenceSyncStatus.values.byName(row.status),
+    createdAt: row.createdAt,
+    storagePath: row.storagePath,
+    lastError: row.lastError,
+  );
+
+  JobEvidenceItemsCompanion _toCompanion(JobEvidence evidence) =>
+      JobEvidenceItemsCompanion.insert(
+        id: evidence.id,
+        ownerUserId: evidence.ownerUserId,
+        jobId: evidence.jobId,
+        kind: evidence.kind.name,
+        note: Value(evidence.note),
+        localPath: Value(evidence.localPath),
+        contentType: Value(evidence.contentType),
+        fileSize: evidence.fileSize,
+        status: Value(evidence.status.name),
+        createdAt: evidence.createdAt,
+        storagePath: Value(evidence.storagePath),
+        lastError: Value(evidence.lastError),
+      );
 
   Future<void> recordSyncFailure(String operationId, String message) async {
     final operation = await (_database.select(

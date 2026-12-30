@@ -270,6 +270,11 @@ void main() {
               "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'sync_operations'",
             )
             .get();
+        final evidenceTables = await database
+            .customSelect(
+              "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'job_evidence_items'",
+            )
+            .get();
 
         expect(jobs, hasLength(1));
         expect(jobs.single.code, 'FO-0001');
@@ -296,6 +301,7 @@ void main() {
           isTrue,
         );
         expect(syncTables, hasLength(1));
+        expect(evidenceTables, hasLength(1));
         expect(jobs.single.remoteRevision, 1);
       } finally {
         await database.close();
